@@ -1,6 +1,6 @@
 /* 동화 배경 3종 (가로 태블릿용, viewBox 0 0 720 480) — 직접 그린 오리지널 SVG */
 (function (root) {
-  const D = (typeof module !== 'undefined' && module.exports) ? require('./doll2.js') : root.Doll2;
+  const D = (typeof module !== 'undefined' && module.exports) ? require('./doll3.js') : (root.Doll3 || root.Doll2);
   let uid = 0;
   const lg = (stops, v = true) => { const id = 's' + (uid++); return { id: `url(#${id})`, def: `<defs><linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}">${stops.map(s => `<stop offset="${s[0]}" stop-color="${s[1]}"/>`).join('')}</linearGradient></defs>` }; };
   const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;

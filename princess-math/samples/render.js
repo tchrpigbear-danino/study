@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
-  const names = process.argv.slice(2).length ? process.argv.slice(2) : ['sheet2', 'sheet3'];
+  const names = process.argv.slice(2).length ? process.argv.slice(2) : ['sheet4', 'sheet5'];
   const scale = Number(process.env.SCALE || 2);
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1500, height: 900 }, deviceScaleFactor: scale });
