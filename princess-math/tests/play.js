@@ -132,8 +132,12 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await page.evaluate(() => App.show('home')); await page.click('[data-act="parent"]');
   const q = await page.textContent('.m-text'); const m = q.match(/(\d) × (\d)/); const ans = String(m[1] * m[2]);
   await page.click('.keys [data-d="1"]'); await page.click('.keys [data-d="1"]');
-  ok(await page.locator('.set-row').count() === 0, '곱셈 답이 틀리면 설정이 열리지 않음');
-  for (const d of ans) await page.click(`.keys [data-d="${d}"]`);
+  ok((await page.textContent('#gate-val')) === '11', '누른 두 자리 수가 칸에 그대로 보임');
+  await page.click('[data-act="ok"]');
+  ok(await page.locator('.set-row').count() === 0 && (await page.textContent('#gate-note')).includes('달라요') && (await page.textContent('#gate-val')) === '', '곱셈 답이 틀리면 설정이 열리지 않고 틀렸다고 알려 줌');
+  await page.click(`.keys [data-d="${ans[0]}"]`); await page.click('.keys [data-d="1"]'); await page.click('[data-act="del"]'); await page.click(`.keys [data-d="${ans[1]}"]`);
+  ok((await page.textContent('#gate-val')) === ans && await page.locator('.set-row').count() === 0, '지우기로 고칠 수 있고, 확인을 누르기 전에는 열리지 않음');
+  await page.click('[data-act="ok"]');
   ok(await page.locator('.set-row').count() === 6, '곱셈 답을 맞히면 부모님 설정이 열림');
   const c0 = (await S()).coins; await page.click('[data-act="gift"]');
   ok((await S()).coins === c0 + 50, '칭찬 코인 +50');
@@ -247,7 +251,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
 
   console.log('12-4. 부모님 비밀번호');
   const openGate = async () => { await page.evaluate(() => App.show('home')); await page.click('[data-act="parent"]'); };
-  const solveMul = async () => { const mm = (await page.textContent('.m-text')).match(/(\d+) × (\d+)/); for (const d of String(mm[1] * mm[2])) await page.click(`.keys [data-d="${d}"]`); };
+  const solveMul = async () => { const mm = (await page.textContent('.m-text')).match(/(\d+) × (\d+)/); for (const d of String(mm[1] * mm[2])) await page.click(`.keys [data-d="${d}"]`); await page.click('[data-act="ok"]'); };
   const typePin = async pin => { for (const d of pin) await page.click(`.keys [data-d="${d}"]`); await page.waitForTimeout(260); };
   await openGate(); await solveMul();
   await page.click('[data-act="pin"]'); await typePin('1234'); await typePin('1235');

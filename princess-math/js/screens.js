@@ -126,11 +126,19 @@
   const parentGate = () => (St.s.pin ? pinGate() : mulGate(false));
   // 곱셈 문제. hard는 비밀번호를 잊었을 때 쓰는 두 자리 × 두 자리
   function mulGate(hard) {
-    const a = hard ? rnd(12, 49) : rnd(6, 9), b = hard ? rnd(12, 49) : rnd(6, 9), ans = String(a * b); let v = '';
-    const draw = () => A.modal(`<h2>${hard ? '비밀번호를 잊었을 때' : '부모님 확인'}</h2>${hard ? '<p class="m-note">답을 맞히면 설정이 열려요. 거기서 비밀번호를 새로 정할 수 있어요.</p>' : ''}` +
-      `<p class="m-text">${a} × ${b} = <span class="padbox sm">${v}</span></p>${KEYS}<div class="m-row"><button class="btn big ghost" data-act="x">닫기</button></div>`,
-      { x: A.closeModal, k(el) { v += el.dataset.d; if (v === ans) return parentPanel(); if (v.length >= ans.length) v = ''; draw(); } });
-    draw();
+    const a = hard ? rnd(12, 49) : rnd(6, 9), b = hard ? rnd(12, 49) : rnd(6, 9), ans = String(a * b), note = hard ? '답을 맞히면 설정이 열려요. 거기서 비밀번호를 새로 정할 수 있어요.' : '답을 누르고 확인을 눌러요.'; let v = '';
+    // 누른 수는 칸에 그대로 보이고, 확인을 눌렀을 때만 맞는지 본다 (창을 다시 그리지 않는다)
+    const put = () => { const box = $('#gate-val'); if (box) box.textContent = v; };
+    const tell = (t, bad) => { const n = $('#gate-note'); if (n) { n.textContent = t; n.classList.toggle('bad', !!bad); } };
+    A.modal(`<h2>${hard ? '비밀번호를 잊었을 때' : '부모님 확인'}</h2><p class="m-note" id="gate-note">${note}</p>` +
+      `<p class="m-text">${a} × ${b} = <span class="padbox sm" id="gate-val"></span></p>${KEYS}` +
+      `<div class="m-row"><button class="btn big ghost" data-act="x">닫기</button><button class="btn big ghost" data-act="del">지우기</button><button class="btn big pink" data-act="ok">확인</button></div>`,
+      {
+        x: A.closeModal,
+        k(el) { if (v.length >= 4) return; v += el.dataset.d; put(); tell(note); Sfx.play('tap'); },
+        del() { v = v.slice(0, -1); put(); tell(note); },
+        ok() { if (!v) return tell('수를 눌러서 답을 써요.', true); if (v === ans) return parentPanel(); v = ''; put(); Sfx.play('bad'); tell('답이 달라요. 다시 눌러요.', true); },
+      });
   }
   // 네 자리 비밀번호 누르는 창. done(네 자리)이 글을 돌려주면 그 글을 보여 주고 다시 받는다
   function pinPad(title, note, done, more = '', on = {}) {

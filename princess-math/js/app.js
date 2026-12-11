@@ -46,9 +46,14 @@
     modal(`<p class="m-text">${text}</p><div class="m-row"><button class="btn big ghost" data-act="m-no">아니요</button><button class="btn big pink" data-act="m-yes">${yes}</button></div>`,
       { 'm-no': closeModal, 'm-yes': () => { closeModal(); onYes(); } });
   }
+  let lastTap = { t: 0, key: '' };
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
     const act = el.dataset.act;
+    // 한 번 눌렀는데 기기가 두 번으로 알려 주는 경우를 거른다 (사람 손으로는 0.03초 안에 두 번 못 누른다)
+    const key = act + '|' + JSON.stringify(el.dataset);
+    if (e.isTrusted && key === lastTap.key && e.timeStamp - lastTap.t < 30) return;
+    if (e.isTrusted) lastTap = { t: e.timeStamp, key };
     const h = modalOn ? modalOn[act] : (cur && cur.def.on && cur.def.on[act]) || COMMON[act];
     if (h) h(el, e);
   });
