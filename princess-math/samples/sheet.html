@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>캐릭터·의상 샘플</title>
+<style>
+@font-face{font-family:Jua;src:url(../assets/fonts/jua-korean-400-normal.woff2) format('woff2'),url(../assets/fonts/jua-latin-400-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;width:1500px;font-family:Jua,sans-serif;color:#5a3d4a;background:linear-gradient(180deg,#fff3f8,#f3efff 60%,#eaf6ff)}
+.wrap{padding:36px 44px 44px}
+h1{font-size:44px;margin:0 0 4px;font-weight:400}
+.sub{font-size:21px;color:#9a7b8a;margin-bottom:22px}
+h2{font-size:28px;font-weight:400;margin:30px 0 12px;display:flex;align-items:center;gap:10px}
+h2 span{font-size:18px;color:#9a7b8a}
+.num{background:#ff8fb0;color:#fff;border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:22px}
+.row{display:flex;gap:18px}
+.card{background:#fff;border-radius:26px;box-shadow:0 6px 0 #ecd9e6,0 10px 24px rgba(160,110,150,.12);padding:14px 10px 12px;text-align:center;flex:1;position:relative}
+.card>svg{width:100%;display:block}
+.name{font-size:26px;margin-top:2px}
+.title{font-size:17px;color:#9a7b8a}
+.big .card{padding:18px}
+.big .card>svg{height:440px}
+.mid .card>svg{height:290px}
+.sm .card>svg{height:190px}
+.price{display:inline-flex;align-items:center;gap:6px;background:#fff6d6;border:2px solid #f2cf5b;border-radius:99px;padding:2px 12px 2px 4px;font-size:19px;color:#a6761a;margin-top:4px}
+.coin{width:24px;height:24px;flex:none}
+.bg1{background:radial-gradient(circle at 50% 30%,#e9e4ff,#fff 70%)}
+.bg2{background:radial-gradient(circle at 50% 30%,#ffe6ee,#fff 70%)}
+.bg3{background:radial-gradient(circle at 50% 30%,#e4f7e4,#fff 70%)}
+.sw{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.sw i{width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #e2cfdc}
+.note{font-size:17px;color:#9a7b8a;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>공주님 수학 놀이터 <span style="font-size:24px;color:#ff8fb0">(가제)</span></h1>
+  <div class="sub">캐릭터 · 의상 샘플 — 모든 그림은 직접 그린 오리지널 2D 벡터(SVG)입니다</div>
+
+  <h2><b class="num">1</b>공주 3명 <span>처음 시작할 때 한 명을 고르고, 나머지는 코인으로 초대</span></h2>
+  <div class="row big" id="r1"></div>
+
+  <h2><b class="num">2</b>옷 갈아입히기 <span>같은 공주(루나)에게 옷가게 드레스 5벌을 입힌 모습 · 색은 자유롭게 바꿀 수 있음</span></h2>
+  <div class="row mid" id="r2"></div>
+
+  <h2><b class="num">3</b>미용실 — 머리 모양과 염색 <span>머리 모양 7종 × 염색 8색 (샘플은 로제)</span></h2>
+  <div class="row sm" id="r3"></div>
+  <div class="sw" id="sw"></div>
+
+  <h2><b class="num">4</b>액세서리와 화장 <span>왕관 · 머리띠 · 꽃화관 · 리본 · 목걸이 · 요술봉 · 날개 · 립/블러셔/아이섀도</span></h2>
+  <div class="row sm" id="r4"></div>
+</div>
+<script src="../art/doll.js"></script>
+<script src="../art/presets.js"></script>
+<script>
+const {PRINCESSES:P, DRESSES, HAIR_COLORS} = Presets;
+const coin = `<svg class="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ffd84d" stroke="#c8921d" stroke-width="2"/>${Doll.star(12,12.5,6,'#fff6c4')}</svg>`;
+const card = (svg, name, sub, cls='') => `<div class="card ${cls}">${svg}<div class="name">${name}</div>${sub||''}</div>`;
+const price = n => `<div class="price">${coin}${n}</div>`;
+
+// 1. 공주 3명
+document.getElementById('r1').innerHTML =
+  card(Doll.draw(P.luna), P.luna.name, `<div class="title">${P.luna.title}</div>`, 'bg1') +
+  card(Doll.draw(P.rose), P.rose.name, `<div class="title">${P.rose.title}</div>`, 'bg2') +
+  card(Doll.draw(P.saebom), P.saebom.name, `<div class="title">${P.saebom.title}</div>`, 'bg3');
+
+// 2. 드레스 5벌
+document.getElementById('r2').innerHTML = DRESSES.map((d,i) => {
+  const acc = [['tiara','necklace'],['bigbow'],['hairband'],['starpin'],['pearls']][i];
+  const cfg = {...P.luna, dress:d.dress, shoes:d.shoes, tights:d.tights, acc, accColor:'#ff7fa8'};
+  return card(Doll.draw(cfg), d.label, price(d.price));
+}).join('');
+
+// 3. 머리 모양
+const styles = [['long','full','긴 생머리'],['wavy','center','물결 머리'],['bob','full','단발'],['twin','side','양갈래'],['buns','full','만두 머리'],['pony','side','옆 묶음'],['braid','center','땋은 머리']];
+document.getElementById('r3').innerHTML = styles.map((s,i) => {
+  const cfg = {...P.rose, hair:{style:s[0], bangs:s[1], color:HAIR_COLORS[(i+1)%8][0]}, acc:[], dress:{type:'aline',main:'#ffd6e2',sub:'#fff',accent:'#ff8fb0'}};
+  return card(Doll.draw(cfg,{viewBox:'10 14 280 300',shadow:false}), s[2], `<div class="title">${HAIR_COLORS[(i+1)%8][1]} 염색</div>`);
+}).join('');
+document.getElementById('sw').innerHTML = HAIR_COLORS.map(c => `<i style="background:${c[0]}"></i>`).join('') + '<span class="note" style="margin:0 0 0 10px">← 염색 팔레트</span>';
+
+// 4. 액세서리 · 화장
+const accs = [
+  [['tiara'],'보석 왕관',90,{}],
+  [['flowercrown'],'꽃화관',50,{}],
+  [['hairband'],'리본 머리띠',30,{accColor:'#7fb8ff'}],
+  [['bigbow','pearls'],'왕리본 + 진주',45,{accColor:'#ffd84d'}],
+  [['wings','wand','starpin'],'날개 + 요술봉',110,{}],
+  [[],'화장: 연분홍',20,{makeup:{lips:'#ff6f91',blush:'#ff8fb0',shadow:'#ffc1d6'}}],
+  [[],'화장: 반짝 보라',25,{makeup:{lips:'#d9488b',blush:'#ffa3c4',shadow:'#c9b8ff',sticker:true}}],
+];
+document.getElementById('r4').innerHTML = accs.map(a => {
+  const cfg = {...P.saebom, hair:{style:'long',bangs:'side',color:'#e8894a'}, acc:a[0], dress:{type:'tutu',main:'#7ccf8a',sub:'#e4f7e4',accent:'#ffd84d'}, ...a[3]};
+  return card(Doll.draw(cfg,{viewBox:'10 14 280 300',shadow:false}), a[1], price(a[2]));
+}).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>화면 구성 샘플</title>
+<style>
+@font-face{font-family:Jua;src:url(../assets/fonts/jua-korean-400-normal.woff2) format('woff2'),url(../assets/fonts/jua-latin-400-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;width:1500px;font-family:Jua,sans-serif;color:#5a3d4a;background:linear-gradient(180deg,#fff3f8,#f3efff 60%,#eaf6ff)}
+.wrap{padding:36px 44px 44px}
+h1{font-size:44px;margin:0 0 4px;font-weight:400}
+.sub{font-size:21px;color:#9a7b8a;margin-bottom:24px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:34px 30px}
+.cap{font-size:26px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.cap span{font-size:17px;color:#9a7b8a}
+.num{background:#ff8fb0;color:#fff;border-radius:50%;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+.scr{height:470px;border-radius:30px;border:8px solid #fff;box-shadow:0 8px 0 #e6d3e0,0 14px 30px rgba(160,110,150,.18);position:relative;overflow:hidden}
+.top{position:absolute;left:0;right:0;top:0;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:5}
+.pill{display:inline-flex;align-items:center;gap:7px;background:#fff;border-radius:99px;padding:5px 16px 5px 6px;font-size:23px;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.pill svg{width:30px;height:30px}
+.btn{border-radius:22px;color:#fff;font-size:25px;padding:12px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.btn small{display:block;font-size:14px;opacity:.9}
+.ico{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+/* 홈 */
+.home{background:linear-gradient(180deg,#ffe9f1 0 68%,#f8cfa8 68% 100%)}
+.home .wall{position:absolute;inset:0 0 32% 0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.55) 46px 92px)}
+.win{position:absolute;left:44px;top:84px;width:140px;height:150px;border-radius:70px 70px 10px 10px;background:linear-gradient(180deg,#bfe6ff,#e9f8ff);border:8px solid #fff;box-shadow:0 0 0 3px #f0c7d8}
+.rug{position:absolute;left:150px;bottom:14px;width:330px;height:66px;border-radius:50%;background:#ffb3c7;border:6px solid #ffd6e2}
+.home .doll{position:absolute;left:190px;top:66px;width:250px}
+.menu{position:absolute;right:18px;top:76px;width:232px;display:flex;flex-direction:column;gap:12px}
+.mission{position:absolute;left:18px;bottom:16px;background:#fff;border-radius:18px;padding:8px 14px;font-size:17px;width:180px;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.bar{height:12px;background:#f1e3ea;border-radius:9px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:#ff8fb0;border-radius:9px}
+/* 지도 */
+.map{background:linear-gradient(180deg,#cdeeff,#e9fbe6 55%,#c9eeb8)}
+.map svg.path{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;width:118px;text-align:center;font-size:16px;line-height:1.15;transform:translate(-50%,-50%)}
+.node b{display:flex;margin:0 auto 4px;width:62px;height:62px;border-radius:50%;align-items:center;justify-content:center;font-size:27px;color:#fff;font-weight:400;border:5px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.13)}
+.node .st{color:#f2b632;font-size:16px;letter-spacing:1px}
+.tabs{position:absolute;left:16px;bottom:14px;display:flex;gap:8px}
+.tabs div{background:#fff;border-radius:14px;padding:6px 12px;font-size:16px;color:#9a7b8a}
+.tabs .on{background:#ff8fb0;color:#fff}
+/* 문제 */
+.quiz{background:linear-gradient(180deg,#efe9ff,#fff)}
+.q{position:absolute;left:24px;top:70px;font-size:27px}
+.frame{position:absolute;left:28px;top:122px;display:grid;grid-template-columns:repeat(5,62px);gap:6px;background:#b79cff;padding:8px;border-radius:16px}
+.frame div{width:62px;height:62px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.frame svg{width:44px;height:44px}
+.eq{position:absolute;left:28px;top:284px;font-size:44px;display:flex;align-items:center;gap:12px}
+.box{width:62px;height:62px;border:4px dashed #ff8fb0;border-radius:14px;background:#fff0f5;display:inline-flex;align-items:center;justify-content:center;color:#ff8fb0}
+.ch{position:absolute;left:28px;bottom:20px;display:flex;gap:14px}
+.ch div{width:92px;height:74px;border-radius:20px;background:#fff;border:4px solid #e2d5ff;font-size:40px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 #d6c8f5}
+.ch .ok{background:#e9ffe9;border-color:#7ccf8a;box-shadow:0 5px 0 #7ccf8a}
+.quiz .doll{position:absolute;right:6px;bottom:-6px;width:232px}
+.bubble{position:absolute;right:196px;top:232px;background:#fff;border-radius:20px;padding:10px 14px;font-size:19px;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.prog{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:7px}
+.prog i{width:28px;height:28px;border-radius:50%;background:#e6dcf5;display:block}.prog .d{background:#ffd84d}
+/* 옷가게 */
+.shop{background:linear-gradient(180deg,#fff6d6,#ffe9f1)}
+.shop .doll{position:absolute;left:4px;bottom:-4px;width:236px}
+.stabs{position:absolute;left:250px;top:70px;display:flex;gap:8px}
+.stabs div{background:#fff;border-radius:14px 14px 0 0;padding:8px 14px;font-size:18px;color:#9a7b8a}
+.stabs .on{background:#ff8fb0;color:#fff}
+.items{position:absolute;left:250px;right:16px;top:112px;bottom:14px;background:#fff;border-radius:0 20px 20px 20px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.it{border:3px solid #f3e3ec;border-radius:16px;text-align:center;font-size:15px;position:relative;padding-top:2px}
+.it svg.d{height:98px;display:block;margin:0 auto}
+.it.sel{border-color:#ff8fb0;background:#fff5f9}
+.it.lock{background:#f4f1f6;color:#a79aa8}.it.lock svg.d{opacity:.35}
+.pr{display:inline-flex;align-items:center;gap:4px;font-size:17px;color:#a6761a}.pr svg{width:19px;height:19px}
+.tag{position:absolute;left:50%;top:38px;transform:translateX(-50%);background:#8d7b93;color:#fff;border-radius:10px;font-size:12px;padding:3px 7px;white-space:nowrap}
+.own{position:absolute;right:5px;top:5px;background:#7ccf8a;color:#fff;border-radius:9px;font-size:12px;padding:2px 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>화면 구성 샘플</h1>
+  <div class="sub">수학 문제를 풀어 코인을 모으고 → 옷가게·미용실에서 쓰고 → 공주를 꾸미는 흐름</div>
+  <div class="grid">
+    <div><div class="cap"><b class="num">1</b>공주의 방 (홈) <span>꾸민 모습이 그대로 보이는 첫 화면</span></div>
+      <div class="scr home"><div class="wall"></div><div class="win"></div><div class="rug"></div>
+        <div class="top"><div class="pill" id="c1"></div><div class="pill" style="padding-left:14px">⭐ 1학년 1학기 · 3단계</div></div>
+        <div class="doll" id="d1"></div>
+        <div class="menu">
+          <div class="btn" style="background:#8d6be0"><div class="ico">＋</div><div>수학 모험<small>문제 풀고 코인 받기</small></div></div>
+          <div class="btn" style="background:#ff8fb0"><div class="ico">♥</div><div>옷가게<small>드레스·액세서리 사기</small></div></div>
+          <div class="btn" style="background:#59b8e6"><div class="ico">✂</div><div>미용실<small>머리 모양·염색·화장</small></div></div>
+          <div class="btn" style="background:#6cc47a"><div class="ico">★</div><div>옷장<small>산 옷 갈아입히기</small></div></div>
+        </div>
+        <div class="mission">오늘의 약속: 10문제<div class="bar"><i style="width:60%"></i></div></div>
+      </div></div>
+
+    <div><div class="cap"><b class="num">2</b>수학 모험 지도 <span>교육과정 단원 순서대로 한 단계씩 열림</span></div>
+      <div class="scr map">
+        <svg class="path" viewBox="0 0 700 454"><path d="M70,330 C150,260 190,360 270,300 S380,150 450,230 S560,330 630,170" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><path d="M70,330 C150,260 190,360 270,300 S380,150 450,230 S560,330 630,170" fill="none" stroke="#f2cf8a" stroke-width="10" stroke-dasharray="2 20" stroke-linecap="round"/></svg>
+        <div class="top"><div class="pill" id="c2"></div><div class="pill" style="padding-left:14px">1학년 1학기</div></div>
+        <div class="node" style="left:10%;top:68%"><b style="background:#7ccf8a">1</b>9까지의 수<div class="st">★★★</div></div>
+        <div class="node" style="left:38%;top:60%"><b style="background:#7ccf8a">2</b>여러 가지 모양<div class="st">★★☆</div></div>
+        <div class="node" style="left:64%;top:44%"><b style="background:#ff8fb0;width:74px;height:74px">3</b>모으기와 가르기<div class="st" style="color:#fff;background:#ff8fb0;border-radius:9px;display:inline-block;padding:1px 8px;letter-spacing:0">지금 여기!</div></div>
+        <div class="node" style="left:78%;top:72%"><b style="background:#c9c1cf">🔒</b>비교하기</div>
+        <div class="node" style="left:90%;top:30%"><b style="background:#c9c1cf">🔒</b>50까지의 수</div>
+        <div class="tabs"><div class="on">1-1</div><div>1-2</div><div>2-1</div><div>2-2</div></div>
+      </div></div>
+
+    <div><div class="cap"><b class="num">3</b>문제 풀기 <span>손으로 만지고 옮기는 조작형 활동 (예: 10 만들기)</span></div>
+      <div class="scr quiz">
+        <div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i></i></div>
+        <div class="top"><div class="pill" id="c3"></div><div></div></div>
+        <div class="q">보석이 10개가 되려면 몇 개 더 필요할까요?</div>
+        <div class="frame" id="frame"></div>
+        <div class="eq">7 <span>+</span> <span class="box">?</span> <span>=</span> 10</div>
+        <div class="ch"><div>2</div><div class="ok">3</div><div>4</div></div>
+        <div class="bubble">빈칸을 세어 봐!</div>
+        <div class="doll" id="d3"></div>
+      </div></div>
+
+    <div><div class="cap"><b class="num">4</b>옷가게 <span>입어 보고 → 코인으로 사기 · 일부는 단계 통과 시 열림</span></div>
+      <div class="scr shop">
+        <div class="top"><div class="pill" id="c4"></div><div class="pill" style="padding-left:14px">← 방으로</div></div>
+        <div class="doll" id="d4"></div>
+        <div class="stabs"><div class="on">드레스</div><div>신발</div><div>액세서리</div><div>공주 초대</div></div>
+        <div class="items" id="items"></div>
+      </div></div>
+  </div>
+</div>
+<script src="../art/doll.js"></script>
+<script src="../art/presets.js"></script>
+<script>
+const {PRINCESSES:P, DRESSES} = Presets;
+const coin = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ffd84d" stroke="#c8921d" stroke-width="2"/>${Doll.star(12,12.5,6,'#fff6c4')}</svg>`;
+['c1','c2','c3','c4'].forEach((id,i)=>document.getElementById(id).innerHTML = coin + [125,125,'125 <span style="color:#6cc47a;font-size:17px">+10</span>',125][i]);
+const mine = {...P.luna, dress:DRESSES[0].dress, shoes:DRESSES[0].shoes, acc:['tiara','necklace']};
+document.getElementById('d1').innerHTML = Doll.draw(mine);
+document.getElementById('d3').innerHTML = Doll.draw({...mine, acc:['tiara','necklace','wand']},{shadow:false});
+document.getElementById('d4').innerHTML = Doll.draw({...P.luna, dress:DRESSES[4].dress, shoes:DRESSES[4].shoes, acc:['pearls']},{shadow:false});
+const gem = c => `<svg viewBox="0 0 44 44"><path d="M22,4L38,16L22,40L6,16Z" fill="${c}" stroke="${Doll.shade(c,-0.35)}" stroke-width="2.5" stroke-linejoin="round"/><path d="M6,16L38,16M22,4L15,16L22,40L29,16Z" fill="none" stroke="#fff" stroke-width="1.6" opacity=".7"/></svg>`;
+document.getElementById('frame').innerHTML = Array.from({length:10},(_,i)=>`<div>${i<7?gem(['#ff8fb0','#7fb8ff','#ffd84d','#7ccf8a','#b79cff'][i%5]):''}</div>`).join('');
+const st = ['보유','', '', '', '입어보는 중', '잠김'];
+document.getElementById('items').innerHTML = DRESSES.concat([{label:'눈꽃 드레스',price:200,dress:{type:'ballgown',main:'#7fb8ff',sub:'#eaf6ff',accent:'#fff'},lock:1}]).map((d,i)=>{
+  const svg = Doll.draw({...P.luna, hair:{style:'x',bangs:'full',color:'#3f3a7a'}, dress:d.dress, shoes:d.shoes, tights:d.tights, acc:[]},{viewBox:'30 191 240 225',shadow:false,attrs:'class="d"'});
+  return `<div class="it ${i==4?'sel':''} ${d.lock?'lock':''}">${svg}${i==0?'<div class="own">보유</div>':''}${d.lock?'<div class="tag">🔒 2학년 곱셈구구 통과</div>':''}<div>${d.label}</div><div class="pr">${coin}${d.price}</div></div>`;
+}).join('');
+</script>
+</body>
+</html>
