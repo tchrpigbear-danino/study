@@ -5,6 +5,7 @@
   const INK = '#6b4a57';
 
   function shade(hex, p) {
+    if (hex.length === 4) hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
     const n = parseInt(hex.slice(1), 16);
     let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
     const t = p < 0 ? 0 : 255, a = Math.abs(p);
