@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>의상·머리 샘플 v2</title>
+<style>
+@font-face{font-family:Jua;src:url(../assets/fonts/jua-korean-400-normal.woff2) format('woff2'),url(../assets/fonts/jua-latin-400-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;width:1500px;font-family:Jua,sans-serif;color:#5a3d4a;background:linear-gradient(180deg,#fff3f8,#f3efff 60%,#eaf6ff)}
+.wrap{padding:36px 44px 44px}
+h1{font-size:44px;margin:0 0 4px;font-weight:400}
+.sub{font-size:21px;color:#9a7b8a;margin-bottom:8px}
+h2{font-size:28px;font-weight:400;margin:30px 0 12px;display:flex;align-items:center;gap:10px}
+h2 span{font-size:18px;color:#9a7b8a}
+.num{color:#fff;border-radius:99px;height:38px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.row{display:flex;gap:18px}
+.card{background:#fff;border-radius:24px;box-shadow:0 6px 0 #ecd9e6,0 10px 24px rgba(160,110,150,.12);padding:12px 8px 12px;text-align:center;flex:1;position:relative}
+.card>svg{width:100%;height:380px;display:block}
+.name{font-size:23px;margin-top:2px}
+.note{position:absolute;left:12px;top:12px;font-size:15px;color:#fff;border-radius:10px;padding:2px 10px;background:#b9a4c4}
+.price{display:inline-flex;align-items:center;gap:6px;background:#fff6d6;border:2px solid #f2cf5b;border-radius:99px;padding:1px 12px 1px 4px;font-size:18px;color:#a6761a;margin-top:3px}
+.price.free{background:#e9ffe9;border-color:#7ccf8a;color:#3f8a4f;padding-left:12px}
+.coin{width:22px;height:22px;flex:none}
+.sm .card>svg{height:236px}
+.face{flex:1.15}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>의상 · 머리 · 액세서리 샘플 <span style="font-size:24px;color:#ff8fb0">v7 — 첫 샘플 비율 · 공주마다 다른 머리 모양</span></h1>
+  <div class="sub">공주마다 처음 옷(무료) → 대표 옷 → 무도회 옷. 수학 단계가 오를수록 화려한 옷이 열리고, 옷은 세 공주가 서로 바꿔 입을 수 있어요.</div>
+  <div id="rows"></div>
+  <h2><b class="num" style="background:#8d6be0">미용실 · 액세서리</b><span>머리 모양 7종 × 염색 9색 · 왕관 · 머리띠 · 화관 · 머리핀 · 목걸이 · 귀걸이 · 망토</span></h2>
+  <div class="row sm" id="r3"></div>
+</div>
+<script src="../art/doll4.js"></script>
+<script src="../art/presets4.js"></script>
+<script>
+const {PRINCESSES:P, wear} = Presets4;
+const coin = `<svg class="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ffd84d" stroke="#c8921d" stroke-width="2"/>${Doll4.star(12,12.5,6,'#fff6c4')}</svg>`;
+const price = n => n ? `<div class="price">${coin}${n}</div>` : `<div class="price free">처음부터 있음</div>`;
+const col = {cinderella:'#e0a52a', snowwhite:'#c22b45', rapunzel:'#4fae7a'};
+const bgc = {cinderella:'#fff6dc', snowwhite:'#ffecef', rapunzel:'#ebf9ea'};
+document.getElementById('rows').innerHTML = Object.keys(P).map(k => {
+  const p = P[k];
+  return `<h2><b class="num" style="background:${col[k]}">${p.name}</b></h2><div class="row">` +
+    `<div class="card face" style="background:radial-gradient(circle at 50% 35%,${bgc[k]},#fff 75%)">${Doll4.draw(wear(p,1),{viewBox:'40 14 220 232',shadow:false})}<div class="name">얼굴 가까이 보기</div></div>` +
+    p.outfits.map((o,i) => `<div class="card">${Doll4.draw(wear(p,i),{base:true})}${o.note?`<div class="note" style="${i?`background:${col[k]}`:''}">${o.note}</div>`:''}<div class="name">${o.label}</div>${price(o.price)}</div>`).join('') + `</div>`;
+}).join('');
+const base = {...P.snowwhite, face:{}, makeup:{lips:'#f0879b'}, dress:{type:'tutu',main:'#ff8fb0',sub:'#ffe1ec',accent:'#ffd84d'}, tights:'#ffffff', shoes:{type:'ballet',color:'#ff9ec4'}};
+const looks = [
+  ['긴 생머리 · 눈꽃 머리띠', {hair:{style:'long',bangs:'full',sides:'hime',color:'#2a2433'}, acc:['circlet']}],
+  ['물결 머리 · 분홍 염색', {hair:{style:'wavy',bangs:'center',color:'#ff9ec4'}, acc:['tiara','pearls']}],
+  ['올림 머리 · 초코', {hair:{style:'updo',bangs:'side',sides:'curl',color:'#6b3f2e'}, acc:['rosepin','necklace','earrings']}],
+  ['단발 · 보라 염색', {hair:{style:'bob',bangs:'full',color:'#b79cff'}, acc:['hairband'], accColor:'#ffd84d'}],
+  ['양갈래 · 귤색', {hair:{style:'twin',bangs:'side',color:'#e8894a',tie:'#7ccf8a'}, acc:[]}],
+  ['만두 머리 · 민트 염색', {hair:{style:'buns',bangs:'full',color:'#7fd6c2'}, acc:['starpin']}],
+  ['양 갈래 땋기 · 한복', {hair:{style:'twinbraid',bangs:'center',color:'#2a2433',tie:'#e8456b'}, acc:[], dress:{type:'hanbok',main:'#e8456b',sub:'#fff3a8',accent:'#ffd84d',ribbon:'#4b7fd6'}, tights:null, shoes:{type:'flat',color:'#ffffff'}}],
+];
+document.getElementById('r3').innerHTML = looks.map(l => `<div class="card">${Doll4.draw({...base,...l[1]},{viewBox:'10 14 280 300',shadow:false})}<div class="name" style="font-size:18px">${l[0]}</div></div>`).join('');
+</script>
+</body>
+</html>
