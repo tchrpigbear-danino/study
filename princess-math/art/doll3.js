@@ -150,7 +150,26 @@
     oval: 'M118,86C116,44 204,44 202,86C202,114 184,137 160,139C136,137 118,114 118,86Z',
     round: 'M115,86C113,44 207,44 205,86C205,121 188,137 160,137C132,137 115,121 115,86Z',
     heart: 'M116,84C114,44 206,44 204,84C204,108 180,131 160,139C140,131 116,108 116,84Z',
+    soft: 'M116,84.4C116,56.4 204,56.4 204,84.4C204,118.8 185.6,138 160,138C134.4,138 116,118.8 116,84.4Z',
   };
+  // 단순한 피규어 얼굴(둥근 얼굴 · 납작한 타원 눈 · 작은 코 · 미소) — 공주마다 눈·입술 색만 다름
+  function simpleFace(cfg) {
+    const mk = cfg.makeup || {}, fc = cfg.face || {}, c = cfg.eyes, lips = mk.lips || '#f06292', ld = shade(lips, -0.25), blush = mk.blush || '#ff8a80';
+    const ink = shade(cfg.hair.color, -0.45), bc = fc.browColor || shade(cfg.hair.color, -0.2), sk = shade(cfg.skin, -0.22);
+    const eye = (cx, d) => `<g transform="translate(${cx},98)">` +
+      `<ellipse rx="8" ry="9.6" fill="${shade(c, -0.55)}"/><ellipse cy="1.6" rx="5.6" ry="6.4" fill="${c}"/><circle cy=".8" r="3" fill="${shade(c, -0.7)}"/>` +
+      `<circle cx="-2.4" cy="-3.2" r="2.8" fill="#fff"/><circle cx="2.4" cy="2.4" r="1.2" fill="#fff"/>` +
+      `<path d="M${d * 8.8},-3.2Q${d * 4},-10.4 ${-d * 7.2},-4.8" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>` +
+      `<path d="M-8,-14.4Q0,-18.4 8,-14.4" fill="none" stroke="${bc}" stroke-width="1.6" stroke-linecap="round"/></g>`;
+    let s = '';
+    if (mk.shadow) s += `<ellipse cx="138.4" cy="89" rx="10" ry="5" fill="${mk.shadow}" opacity=".5"/><ellipse cx="181.6" cy="89" rx="10" ry="5" fill="${mk.shadow}" opacity=".5"/>`;
+    s += `<ellipse cx="132" cy="110.8" rx="8" ry="4.8" fill="${blush}" opacity=".45"/><ellipse cx="188" cy="110.8" rx="8" ry="4.8" fill="${blush}" opacity=".45"/>`;
+    s += eye(138.4, -1) + eye(181.6, 1);
+    s += `<path d="M159.2,106Q161.6,109.2 158.4,110.8" fill="none" stroke="${sk}" stroke-width="1.6" stroke-linecap="round"/>`;
+    s += `<path d="M152.8,120.4Q160,126 167.2,120.4Q160,122.8 152.8,120.4Z" fill="${lips}" stroke="${ld}" stroke-width=".8" stroke-linejoin="round"/>`;
+    if (fc.bow) s += `<path d="M154.4,119.6Q157.6,118 160,119.6Q162.4,118 165.6,119.6" fill="none" stroke="${lips}" stroke-width="1.2" stroke-linecap="round"/>`;
+    return s;
+  }
   function eye(cx, cy, dir, E, color) {
     const rx = E.rx || 10.5, ry = E.ry || 12, ink = '#2e1f2a', g = grad(shade(color, -0.58), shade(color, 0.42));
     const tilt = E.shape === 'almond' ? -dir * 9 : E.shape === 'soft' ? dir * 7 : 0, lift = E.shape === 'almond' ? 4 : 6.5;
@@ -172,6 +191,7 @@
     return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${type === 'arch' ? 1.7 : type === 'straight' ? 2.9 : 2.3}" stroke-linecap="round" opacity=".85"/>`;
   }
   function face(cfg) {
+    if ((cfg.face || {}).style === 'simple') return simpleFace(cfg);
     const mk = cfg.makeup || {}, lips = mk.lips || shade(cfg.skin, -0.3), blush = mk.blush || '#ff9db0', fc = cfg.face || {}, E = fc.eye || {}, ld = shade(lips, -0.3), sk = shade(cfg.skin, -0.3);
     const dx = E.dx || 20, ey = E.y || 99, ry = E.ry || 12;
     let s = '';
@@ -194,7 +214,8 @@
   }
   function head(cfg) {
     const k = cfg.skin, dk = shade(k, -0.3), fc = cfg.face || {}, kg = grad(shade(k, 0.14), shade(k, -0.08));
-    return `<circle cx="115" cy="99" r="6.5" fill="${k}" ${st(dk, 1.6)}/><circle cx="205" cy="99" r="6.5" fill="${k}" ${st(dk, 1.6)}/>` +
+    const ey = fc.shape === 'soft' ? 102.8 : 99, er = fc.shape === 'soft' ? 7.2 : 6.5;
+    return `<circle cx="114.6" cy="${ey}" r="${er}" fill="${k}" ${st(dk, 1.6)}/><circle cx="205.4" cy="${ey}" r="${er}" fill="${k}" ${st(dk, 1.6)}/>` +
       kg.def + `<path d="${FACES[fc.shape] || FACES.oval}" fill="${kg.id}" ${st(dk, 1.6)}/>` +
       ((cfg.acc || []).includes('earrings') ? `<circle cx="114" cy="108" r="3" fill="#ffd84d" ${st('#c8921d', 1)}/><circle cx="206" cy="108" r="3" fill="#ffd84d" ${st('#c8921d', 1)}/>` : '');
   }

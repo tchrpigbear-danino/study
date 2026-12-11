@@ -2,7 +2,7 @@
 (function (root) {
   const PRINCESSES = {
     cinderella: {
-      name: '신데렐라', skin: '#ffe2cf', eyes: '#7d9a4a', gem: '#7fd6ff', face: { shape: 'oval', eye: { shape: 'almond', rx: 10.5, ry: 10.5, dx: 20, lashes: 2 }, brow: 'arch', nose: 'line', mouth: 'smile', blush: 'oval', mark: true },
+      name: '신데렐라', skin: '#ffe2cf', eyes: '#7d9a4a', gem: '#7fd6ff', face: { style: 'simple', shape: 'soft' },
       hair: { style: 'sidepony', bangs: 'side', color: '#a8683f', tie: '#fff3c4' },
       makeup: { lips: '#f0879b' },
       outfits: [
@@ -12,7 +12,7 @@
       ],
     },
     snowwhite: {
-      name: '백설공주', skin: '#fff3ee', eyes: '#5b4a8a', gem: '#e23b4e', face: { shape: 'round', eye: { shape: 'round', rx: 10.5, ry: 13.5, dx: 22.5, lashes: 3, lower: true }, brow: 'straight', nose: 'dot', mouth: 'small', blush: 'round' },
+      name: '백설공주', skin: '#fff3ee', eyes: '#5b4a8a', gem: '#e23b4e', face: { style: 'simple', shape: 'soft', bow: true },
       hair: { style: 'long', bangs: 'full', color: '#2a2433' },
       makeup: { lips: '#d9263f', blush: '#ffa3b5' },
       outfits: [
@@ -22,7 +22,7 @@
       ],
     },
     rapunzel: {
-      name: '라푼젤', skin: '#f8d2b0', eyes: '#2f9aa8', gem: '#8f9cf5', face: { shape: 'heart', eye: { shape: 'soft', rx: 11.5, ry: 12, dx: 20.5, lashes: 2 }, brow: 'soft', nose: 'button', mouth: 'open', blush: 'oval' },
+      name: '라푼젤', skin: '#f8d2b0', eyes: '#2f9aa8', gem: '#8f9cf5', face: { style: 'simple', shape: 'soft' },
       hair: { style: 'longbraid', bangs: 'center', color: '#f4c542', tie: '#6dbf73', deco: 'leaf' },
       makeup: { lips: '#f58aa0' },
       outfits: [
