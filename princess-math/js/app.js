@@ -33,6 +33,7 @@
 
   /* ---------- 화면 전환 ---------- */
   function show(name, params = {}) {
+    if (root.Limit && !root.Limit.allow(name)) { name = 'timeup'; params = {}; } // 오늘 시간을 다 썼으면 어디로도 못 간다
     closeModal();
     cur = { name, params, def: screens[name] };
     const el = $('#screen'); el.className = 'scr scr-' + name; el.innerHTML = cur.def.render(params);
@@ -64,10 +65,10 @@
     $('#rotate').classList.toggle('on', h > w * 1.15 && !!(root.matchMedia && root.matchMedia('(pointer:coarse)').matches)); // 세워 든 태블릿에서만 안내
   }
   function boot() {
-    St.load(); fit();
+    St.load(); fit(); if (root.Limit) root.Limit.start();
     root.addEventListener('resize', fit); root.addEventListener('orientationchange', () => setTimeout(fit, 200));
     show(St.s.princess ? 'home' : 'pick', { first: true });
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && root.top === root) navigator.serviceWorker.register('sw.js').catch(() => { });
   }
-  root.App = { screens, show, modal, closeModal, toast, confirmBox, ICON, coin, coinBox, setCoins, esc, look, doll, stars, boot, $, get cur() { return cur; } };
+  root.App = { screens, show, modal, closeModal, toast, confirmBox, ICON, coin, coinBox, setCoins, esc, look, doll, stars, boot, $, get cur() { return cur; }, get modalOpen() { return !!modalOn; } };
 })(typeof window !== 'undefined' ? window : globalThis);

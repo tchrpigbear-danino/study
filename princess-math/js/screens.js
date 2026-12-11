@@ -24,7 +24,7 @@
       const k = St.s.princess, h = C.HOME[k], d = St.s.daily, goal = St.DAILY_GOAL, n = Math.min(d.count, goal);
       const menu = (to, cls, ic, name, sub) => `<button class="menu ${cls}" data-act="go" data-to="${to}">${ic}<span><b>${name}</b><em>${sub}</em></span></button>`;
       return `<div class="topbar"><h1 class="logo">공주님 수학 놀이터</h1><span class="grow"></span>` +
-        `<button class="rbtn sm" data-act="sound" aria-label="소리">${St.s.sound ? A.ICON.speaker(34) : A.ICON.mute(34)}</button><button class="rbtn sm" data-act="parent" aria-label="부모님 설정">${A.ICON.gear(34)}</button>${A.coinBox()}</div>` +
+        `${St.s.limit ? `<span class="timeleft" id="timeleft">${root.Limit.badge()}</span>` : ''}<button class="rbtn sm" data-act="sound" aria-label="소리">${St.s.sound ? A.ICON.speaker(34) : A.ICON.mute(34)}</button><button class="rbtn sm" data-act="parent" aria-label="부모님 설정">${A.ICON.gear(34)}</button>${A.coinBox()}</div>` +
         `<div class="room">${root.Scenes.draw(h.scene, 'class="bg"')}<div class="room-doll" style="left:${Math.round(h.x * 870 - 187)}px">${A.doll(k, null, { shadow: false })}</div>` +
         `<div class="tag"><b>${C.PRINCESSES[k].name}</b><small>${h.place}</small></div><button class="btn swap" data-act="go" data-to="pick">${A.ICON.swap(30)}공주 바꾸기</button>` +
         `<div class="hello${h.say.startsWith('left') ? ' l' : ''}" style="${h.say}">${HELLO[Math.floor(Math.random() * HELLO.length)]}</div></div>` +
@@ -108,12 +108,53 @@
   });
   A.screens.shop = roomScreen('shop'); A.screens.salon = roomScreen('salon'); A.screens.closet = roomScreen('closet');
 
-  /* ---------- 부모님 설정 (곱셈 문제로 잠금) ---------- */
-  function parentGate() {
-    const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4); let v = '';
-    const draw = () => A.modal(`<h2>부모님 확인</h2><p class="m-text">${a} × ${b} = <span class="padbox sm">${v}</span></p><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button class="opt" data-act="k" data-d="${d}">${d}</button>`).join('')}</div><div class="m-row"><button class="btn big ghost" data-act="x">닫기</button></div>`,
-      { x: A.closeModal, k(el) { v += el.dataset.d; if (+v === a * b) return parentPanel(); if (v.length >= 2) v = ''; draw(); } });
+  /* ---------- 오늘 사용 시간을 다 썼을 때 ---------- */
+  A.screens.timeup = {
+    render() {
+      const k = St.s.princess || C.KEYS[0], d = St.s.daily;
+      return `<div class="res-card"><div class="res-doll">${A.doll(k, null, { base: true })}</div><div class="res-main">` +
+        `<h1>오늘은 여기까지!</h1><p class="tu-sub">오늘 놀이 시간을 다 썼어요.<br>푹 쉬고 내일 또 만나요.</p>` +
+        `<div class="res-coins"><span>오늘 푼 문제 ${d.count}개</span><span>내 코인 ${A.coin(30)} ${St.s.coins}</span></div>` +
+        `<div class="m-row"><button class="btn big ghost" data-act="parent">${A.ICON.gear(34)}부모님께 시간 더 받기</button></div></div></div>`;
+    },
+    on: { parent: () => parentGate() },
+  };
+
+  /* ---------- 부모님 설정 (비밀번호를 정했으면 비밀번호로, 아니면 곱셈 문제로 연다) ---------- */
+  const KEYS = `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button class="opt" data-act="k" data-d="${d}">${d}</button>`).join('')}</div>`;
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const parentGate = () => (St.s.pin ? pinGate() : mulGate(false));
+  // 곱셈 문제. hard는 비밀번호를 잊었을 때 쓰는 두 자리 × 두 자리
+  function mulGate(hard) {
+    const a = hard ? rnd(12, 49) : rnd(6, 9), b = hard ? rnd(12, 49) : rnd(6, 9), ans = String(a * b); let v = '';
+    const draw = () => A.modal(`<h2>${hard ? '비밀번호를 잊었을 때' : '부모님 확인'}</h2>${hard ? '<p class="m-note">답을 맞히면 설정이 열려요. 거기서 비밀번호를 새로 정할 수 있어요.</p>' : ''}` +
+      `<p class="m-text">${a} × ${b} = <span class="padbox sm">${v}</span></p>${KEYS}<div class="m-row"><button class="btn big ghost" data-act="x">닫기</button></div>`,
+      { x: A.closeModal, k(el) { v += el.dataset.d; if (v === ans) return parentPanel(); if (v.length >= ans.length) v = ''; draw(); } });
     draw();
+  }
+  // 네 자리 비밀번호 누르는 창. done(네 자리)이 글을 돌려주면 그 글을 보여 주고 다시 받는다
+  function pinPad(title, note, done, more = '', on = {}) {
+    let v = '';
+    const dots = () => document.querySelectorAll('.pin i').forEach((el, i) => el.classList.toggle('on', i < v.length));
+    const draw = msg => A.modal(`<h2>${title}</h2><p class="m-note${msg ? ' bad' : ''}" id="pin-note">${msg || note}</p><div class="pin"><i></i><i></i><i></i><i></i></div>${KEYS}<div class="m-row">${more}<button class="btn big ghost" data-act="x">닫기</button></div>`,
+      Object.assign({
+        x: A.closeModal,
+        k(el) {
+          if (v.length >= 4) return; v += el.dataset.d; dots(); Sfx.play('tap'); if (v.length < 4) return;
+          const got = v; setTimeout(() => { v = ''; const r = done(got); if (typeof r === 'string') { if (r) Sfx.play('bad'); const n = $('#pin-note'); if (n) { n.textContent = r || note; n.classList.toggle('bad', !!r); } dots(); } }, 160);
+        },
+      }, on));
+    draw();
+  }
+  const pinGate = () => pinPad('부모님 확인', '비밀번호 네 자리를 눌러요.', v => (v === St.s.pin ? parentPanel() : '비밀번호가 달라요. 다시 눌러요.'),
+    `<button class="btn big ghost" data-act="forgot">비밀번호를 잊었어요</button>`, { forgot: () => mulGate(true) });
+  function pinSet() {
+    let first = '';
+    pinPad('비밀번호 정하기', '새 비밀번호 네 자리를 눌러요.', v => {
+      if (!first) { first = v; $('#pin-note').textContent = '확인을 위해 한 번 더 눌러요.'; $('#pin-note').classList.remove('bad'); document.querySelectorAll('.pin i').forEach(el => el.classList.remove('on')); return; }
+      if (v !== first) { first = ''; return '두 번 누른 번호가 서로 달라요. 처음부터 다시 눌러요.'; }
+      St.s.pin = v; St.save(); parentPanel(); A.toast('비밀번호를 정했어요.');
+    }, '', { x: parentPanel });
   }
   // 어느 활동에서 많이 틀렸는지 (많은 것부터 네 개)
   function reviewSummary() {
@@ -121,17 +162,30 @@
     const ids = Object.keys(cnt).filter(id => Pr.find(id)).sort((a, b) => cnt[b] - cnt[a]);
     return ids.slice(0, 4).map(id => `${Pr.find(id).act.name} ${cnt[id]}`).join(' · ') + (ids.length > 4 ? ' …' : '');
   }
+  const LIMITS = [0, 5, 10, 15, 20, 30, 40, 50, 60, 90, 120]; // 하루 사용 시간으로 고를 수 있는 값(분)
   function parentPanel() {
-    const s = St.s, row = (label, btn) => `<div class="set-row"><span>${label}</span>${btn}</div>`;
+    const s = St.s, d = s.daily, row = (label, btn, id = '') => `<div class="set-row"${id ? ` id="${id}"` : ''}><span>${label}</span><div class="set-btns">${btn}</div></div>`;
+    const used = Math.floor(d.used / 60), li = LIMITS.indexOf(s.limit) < 0 ? LIMITS.findIndex(x => x >= s.limit) : LIMITS.indexOf(s.limit);
+    const step = dir => { s.limit = LIMITS[Math.max(0, Math.min(LIMITS.length - 1, li + dir))]; St.save(); parentPanel(); };
     A.modal(`<h2>부모님 설정</h2>` +
-      row(`지금까지 푼 문제 <b>${s.solved}</b>개 · 오늘 <b>${s.daily.count}</b>개 · 코인 <b>${s.coins}</b>`, '') +
-      row(`다시 풀 문제 유형 <b>${s.review.length}</b>개` + (s.review.length ? `<small>${reviewSummary()}</small>` : ''), '') +
+      row(`지금까지 푼 문제 <b>${s.solved}</b>개 · 오늘 <b>${d.count}</b>개 · 코인 <b>${s.coins}</b>` +
+        `<small>다시 풀 문제 유형 ${s.review.length}개${s.review.length ? ' : ' + reviewSummary() : ''}</small>`, '', 'set-stat') +
+      row(`하루 사용 시간<small>오늘 쓴 시간 ${used}분${s.limit ? ` · 남은 시간 ${root.Limit.mins(St.timeLeft())}분` : ''}</small>`,
+        `<button class="btn sq" data-act="lim-" aria-label="줄이기"${li <= 0 ? ' disabled' : ''}>−</button><b class="set-val" id="set-limit">${s.limit ? s.limit + '분' : '제한 없음'}</b><button class="btn sq" data-act="lim+" aria-label="늘리기"${li >= LIMITS.length - 1 ? ' disabled' : ''}>+</button>`, 'set-limit-row') +
+      (s.limit ? row(`오늘만 시간 더 주기<small>${d.extra ? `오늘 더 준 시간 ${d.extra}분` : '내일이 되면 다시 정한 시간으로 돌아가요'}</small>`,
+        [5, 10, 30].map(m => `<button class="btn" data-act="extra" data-m="${m}">+${m}분</button>`).join('') + (d.extra ? `<button class="btn ghost" data-act="extra0">되돌리기</button>` : ''), 'set-extra-row') : '') +
+      row(`비밀번호<small>${s.pin ? '정해 둔 비밀번호로 열려요' : '지금은 곱셈 문제로 열려요'}</small>`,
+        s.pin ? `<button class="btn" data-act="pin">바꾸기</button><button class="btn ghost" data-act="pin0">없애기</button>` : `<button class="btn" data-act="pin">정하기</button>`, 'set-pin-row') +
       row('모든 단계 열어 두기', `<button class="btn ${s.openAll ? 'pink' : 'ghost'}" data-act="open">${s.openAll ? '켜짐' : '꺼짐'}</button>`) +
       row('칭찬 코인 선물하기', `<button class="btn" data-act="gift">${A.coin(26)}+50</button>`) +
-      row('처음부터 다시 시작', `<button class="btn ghost" data-act="reset">모두 지우기</button>`) +
+      row('처음부터 다시 시작<small>비밀번호와 사용 시간은 그대로 둬요</small>', `<button class="btn ghost" data-act="reset">모두 지우기</button>`) +
       `<div class="m-row"><button class="btn big pink" data-act="x">닫기</button></div>`,
       {
         x: () => A.show('home'),
+        'lim-': () => step(-1), 'lim+': () => step(1),
+        extra: el => { d.extra += +el.dataset.m; St.save(); parentPanel(); },
+        extra0: () => { d.extra = 0; St.save(); parentPanel(); },
+        pin: pinSet, pin0: () => { s.pin = ''; St.save(); parentPanel(); },
         open: () => { s.openAll = !s.openAll; St.save(); parentPanel(); },
         gift: () => { St.addCoins(50); Sfx.play('coin'); parentPanel(); },
         reset: () => A.confirmBox('코인, 산 물건, 별 기록이 모두 지워져요. 정말 지울까요?', '네, 지울게요', () => { St.reset(); A.show('pick', { first: true }); }),

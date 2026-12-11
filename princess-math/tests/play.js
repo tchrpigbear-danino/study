@@ -134,7 +134,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await page.click('.keys [data-d="1"]'); await page.click('.keys [data-d="1"]');
   ok(await page.locator('.set-row').count() === 0, '곱셈 답이 틀리면 설정이 열리지 않음');
   for (const d of ans) await page.click(`.keys [data-d="${d}"]`);
-  ok(await page.locator('.set-row').count() === 5, '곱셈 답을 맞히면 부모님 설정이 열림');
+  ok(await page.locator('.set-row').count() === 6, '곱셈 답을 맞히면 부모님 설정이 열림');
   const c0 = (await S()).coins; await page.click('[data-act="gift"]');
   ok((await S()).coins === c0 + 50, '칭찬 코인 +50');
   await page.click('[data-act="open"]'); await page.click('[data-act="x"]'); await page.click('[data-to="map"]');
@@ -165,7 +165,18 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
       if (act.id === 'u1a4' && /1 작은 수/.test(p.say) && n[0] - 1 !== A) fail('1 작은 수');
       if (act.id === 'u1a4' && /더 큰 수/.test(p.say) && A !== Math.max(...p.options.map(o => o.value))) fail('더 큰 수');
       if (act.id === 'u1a4' && /더 작은 수/.test(p.say) && A !== Math.min(...p.options.map(o => o.value))) fail('더 작은 수');
-      if (act.id === 'u2a1' || act.id === 'u2a2') { const O = MathArt.OBJECTS, name = p.say.split(/[과와은는] /)[0], key = Object.keys(O).find(k => O[k].name === name); if (!key) fail('물건 이름'); else if ((act.id === 'u2a1' ? O[A].cls : A) !== O[key].cls) fail('모양 종류'); }
+      const O = MathArt.OBJECTS, SH = MathArt.SHAPES, clsOf = v => (O[v] ? O[v].cls : v), shapeIn = s => Object.keys(SH).find(k => s.includes(SH[k].name));
+      if (act.id === 'u2a1' || (act.id === 'u2a2' && /어떤 모양일까요\?$/.test(p.say) && !/모았어요/.test(p.say))) { const name = p.say.split(/[과와은는] /)[0], key = Object.keys(O).find(k => O[k].name === name); if (!key) fail('물건 이름'); else if (clsOf(A) !== O[key].cls) fail('모양 종류'); }
+      if (act.id === 'u2a2' && /인 물건을/.test(p.say) && (clsOf(A) !== shapeIn(p.say) || new Set(p.options.map(o => clsOf(o.value))).size !== 3)) fail('모양인 물건');
+      if (act.id === 'u2a2' && /다른 하나/.test(p.say)) { const cs = p.options.map(o => clsOf(o.value)); if (p.options.length !== 4 || cs.filter(c => c === clsOf(A)).length !== 1 || new Set(cs).size !== 2) fail('다른 하나'); }
+      if (act.id === 'u2a2' && /모았어요/.test(p.say)) { const names = Object.keys(O).filter(k => O[k].cls === A).length; if ((p.visual.match(/<svg/g) || []).length !== 3 || !names) fail('모은 모양'); }
+      if (act.id === 'u2a2' && p.src.g !== clsOf(A)) fail('모양 나누기 유형 표시');
+      if (act.id === 'u2a3') {
+        const TRUE = { box: ['잘 쌓을 수 있어요', '뾰족한 부분이 있어요'], cyl: ['눕히면 굴러가요', '세우면 쌓을 수 있어요'], ball: ['어느 쪽으로 굴려도 잘 굴러가요', '뾰족한 부분이 없어요'] };
+        const WANT = [[/어느 쪽으로 굴려도/, 'ball'], [/올려놓기 어려운|쌓기 어려운|둥근 부분만/, 'ball'], [/굴러가지 않는|뾰족한 부분이 있는|평평한 부분만|둥근 부분이 없는|어느 쪽으로 놓아도/, 'box'], [/세우면 쌓을 수 있고|모두 있는|한쪽 방향으로만/, 'cyl']];
+        if (/맞을까요/.test(p.say)) { const c = shapeIn(p.say), t = TRUE[c].some(x => p.say.includes(x)); if (A !== t || p.src.g !== c || p.options.length !== 2) fail('○× 답'); }
+        else { const w = WANT.find(x => x[0].test(p.say)); if (!w) fail('모르는 질문'); else if (clsOf(A) !== w[1] || p.src.g !== w[1]) fail('성질과 모양'); if (new Set(p.options.map(o => clsOf(o.value))).size !== 3) fail('보기 모양 3가지'); }
+      }
       if (act.id === 'u3a1' && n[0] + n[1] !== A) fail('모으기');
       if (act.id === 'u3a2' && n[0] - n[1] !== A) fail('가르기');
       if (act.id === 'u3a3' && (n[0] + n[1] !== A || A > 9)) fail('덧셈');
@@ -220,20 +231,93 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   const tagBad = await page.evaluate(() => {
     const out = [], O = MathArt.OBJECTS;
     for (const a of ['u2a1', 'u2a2', 'u2a3']) for (const g of ['box', 'cyl', 'ball']) for (let r = 0; r < 200; r++) Problems.makeReview([{ a, i: r % 5, g, n: 2 }]).forEach(p => {
-      const cls = a === 'u2a1' ? O[p.answer].cls : p.answer;
-      if (cls !== g || p.src.g !== g || p.options.filter(o => o.value === p.answer).length !== 1) out.push(a + ' ' + g + ' → ' + p.say);
+      const cls = O[p.answer] ? O[p.answer].cls : typeof p.answer === 'string' ? p.answer : g, about = typeof p.answer === 'boolean' ? p.say.includes(MathArt.SHAPES[g].name) : true;
+      if (cls !== g || !about || p.src.g !== g || p.options.filter(o => o.value === p.answer).length !== 1) out.push(a + ' ' + g + ' → ' + p.say);
     });
     return out.slice(0, 5);
   });
   ok(tagBad.length === 0, '모양 복습 문제 5,400개: 같은 모양으로 다시 나옴', tagBad.join(' | '));
 
+  console.log('12-3. 모양 문제 가짓수');
+  const kinds = await page.evaluate(() => ['u2a2', 'u2a3'].map(id => { const act = Problems.find(id).act, says = new Set(), all = new Set(); for (let r = 0; r < 3000; r++) Problems.makeRound(act).forEach(p => { says.add(p.say); all.add(p.say + '|' + p.options.map(o => o.value).join(',') + '|' + p.answer); }); return [says.size, all.size, new Set(Problems.makeRound(act).map(p => p.say)).size]; }));
+  ok(Object.keys(await page.evaluate(() => MathArt.OBJECTS)).length === 24, '물건 24가지');
+  ok(kinds[0][0] >= 29 && kinds[0][1] > 500, '모양 나누기: 질문 글 29가지 이상, 보기까지 치면 500가지 넘음', JSON.stringify(kinds[0]));
+  ok(kinds[1][0] === 30 && kinds[1][1] > 500, '굴리고 쌓아요: 질문 글 30가지', JSON.stringify(kinds[1]));
+  ok(kinds[0][2] === 5 && kinds[1][2] === 5, '한 판 안에서 같은 질문이 되풀이되지 않음');
+
+  console.log('12-4. 부모님 비밀번호');
+  const openGate = async () => { await page.evaluate(() => App.show('home')); await page.click('[data-act="parent"]'); };
+  const solveMul = async () => { const mm = (await page.textContent('.m-text')).match(/(\d+) × (\d+)/); for (const d of String(mm[1] * mm[2])) await page.click(`.keys [data-d="${d}"]`); };
+  const typePin = async pin => { for (const d of pin) await page.click(`.keys [data-d="${d}"]`); await page.waitForTimeout(260); };
+  await openGate(); await solveMul();
+  await page.click('[data-act="pin"]'); await typePin('1234'); await typePin('1235');
+  ok((await S()).pin === '' && (await page.textContent('#pin-note')).includes('달라요'), '두 번 누른 번호가 다르면 정해지지 않음');
+  await typePin('2580'); await typePin('2580');
+  ok((await S()).pin === '2580' && await page.locator('.set-row').count() === 6 && (await page.textContent('#set-pin-row')).includes('바꾸기'), '같은 번호를 두 번 누르면 비밀번호가 정해짐');
+  await page.click('[data-act="x"]'); await page.click('[data-act="parent"]');
+  ok(await page.locator('.pin').count() === 1 && await page.locator('.m-text').count() === 0, '비밀번호를 정하면 곱셈 대신 비밀번호를 물음');
+  await typePin('1111');
+  ok(await page.locator('.set-row').count() === 0 && (await page.textContent('#pin-note')).includes('달라요'), '틀린 비밀번호로는 열리지 않음');
+  await typePin('2580');
+  ok(await page.locator('.set-row').count() === 6, '맞는 비밀번호로 열림');
+  await page.click('[data-act="x"]'); await page.reload(); await page.evaluate(() => document.fonts.ready); await fast();
+  await page.click('[data-act="parent"]'); await page.click('[data-act="forgot"]');
+  const hard = (await page.textContent('.m-text')).match(/(\d+) × (\d+)/);
+  ok(+hard[1] >= 12 && +hard[2] >= 12, '비밀번호를 잊었을 때는 두 자리 곱셈', hard[0]);
+  await solveMul();
+  ok(await page.locator('.set-row').count() === 6, '두 자리 곱셈을 맞히면 열림');
+  await page.click('[data-act="pin0"]');
+  ok((await S()).pin === '' && (await page.textContent('#set-pin-row')).includes('정하기'), '비밀번호 없애기');
+  await page.click('[data-act="pin"]'); await typePin('0909'); await typePin('0909'); await page.click('[data-act="x"]');
+
+  console.log('12-5. 하루 사용 시간');
+  const openPanel = async () => { await page.click('[data-act="parent"]'); await typePin('0909'); };
+  await page.evaluate(() => { State.s.daily.used = 0; State.s.daily.extra = 0; State.save(); App.show('home'); });
+  ok(await page.locator('#timeleft').count() === 0 && await page.evaluate(() => State.timeLeft()) === Infinity, '제한이 없으면 남은 시간 표시 없음');
+  await page.evaluate(() => Limit.tick(600));
+  s = await S(); ok(await scr() === 'home' && s.daily.used >= 600 && s.daily.used < 610, '제한이 없어도 쓴 시간은 셈', 'used=' + s.daily.used);
+  await openPanel();
+  ok(await page.locator('#set-extra-row').count() === 0 && (await page.textContent('#set-limit')) === '제한 없음', '제한이 없을 때는 더 주기 줄이 없음');
+  for (let i = 0; i < 4; i++) await page.click('[data-act="lim+"]');
+  ok((await S()).limit === 20 && (await page.textContent('#set-limit')) === '20분' && (await page.textContent('#set-limit-row')).includes('남은 시간 10분'), '+를 네 번 누르면 20분, 남은 시간 10분', JSON.stringify((await S()).limit));
+  await page.click('[data-act="x"]');
+  ok((await page.textContent('#timeleft')) === '남은 시간 10분', '홈에 남은 시간 표시');
+  await page.evaluate(() => Limit.tick(545)); await page.waitForTimeout(50);
+  ok(await scr() === 'home' && (await page.textContent('#toast')).includes('1분') && (await page.textContent('#timeleft')) === '남은 시간 1분', '1분 남으면 알려 줌');
+  await page.click('[data-to="map"]'); await page.locator('.node').first().click();
+  ok(await scr() === 'quiz', '시간이 남아 있으면 문제를 풀 수 있음');
+  await page.evaluate(() => Limit.tick(120));
+  ok(await scr() === 'quiz', '풀던 판은 시간이 끝나도 쫓겨나지 않음');
+  await playRound();
+  ok(await scr() === 'result', '풀던 판의 결과까지는 보임');
+  await page.click('[data-act="again"]');
+  ok(await scr() === 'timeup', '시간이 끝나면 새 판을 시작할 수 없음');
+  for (const to of ['home', 'map', 'shop', 'salon', 'closet', 'pick']) { await page.evaluate(t => App.show(t), to); if (await scr() !== 'timeup') ok(false, to + ' 화면이 막히지 않음'); }
+  await page.evaluate(() => { Quiz.start('u1a1'); }); ok(await scr() === 'timeup', '홈·지도·옷가게·미용실·옷장·문제 모두 막힘');
+  const usedAt = (await S()).daily.used; await page.evaluate(() => Limit.tick(30));
+  ok((await S()).daily.used === usedAt, '끝난 화면에서는 시간을 더 세지 않음');
+  await page.reload(); await page.evaluate(() => document.fonts.ready); await fast();
+  ok(await scr() === 'timeup', '껐다 켜도 막혀 있음');
+  await openPanel();
+  ok(await page.locator('#set-extra-row').count() === 1, '부모님 설정에 오늘만 시간 더 주기');
+  await page.click('[data-act="extra"][data-m="10"]');
+  ok((await S()).daily.extra === 10 && (await page.textContent('#set-extra-row')).includes('10분'), '+10분');
+  await page.click('[data-act="x"]');
+  ok(await scr() === 'home', '시간을 더 받으면 다시 놀 수 있음');
+  await page.evaluate(() => App.show('shop')); await page.evaluate(() => Limit.tick(3600)); await page.waitForTimeout(50);
+  ok(await scr() === 'timeup', '옷가게에 있다가 시간이 끝나면 끝난 화면으로');
+  await page.evaluate(() => { const d = new Date(Date.now() - 864e5); State.s.daily.date = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); Limit.tick(1); });
+  s = await S();
+  ok(await scr() === 'home' && s.daily.used <= 1 && s.daily.extra === 0 && s.limit === 20, '날이 바뀌면 시간이 새로 시작되고 더 준 시간은 사라짐', JSON.stringify(s.daily));
+  await page.evaluate(() => { State.s.daily.used = 300; State.save(); });
+
   console.log('13. 처음부터 다시');
   await page.evaluate(() => App.show('home')); await page.click('[data-act="parent"]');
-  const m2 = (await page.textContent('.m-text')).match(/(\d) × (\d)/);
-  for (const d of String(m2[1] * m2[2])) await page.click(`.keys [data-d="${d}"]`);
+  await typePin('0909');
   await page.click('[data-act="reset"]'); await page.click('[data-act="m-yes"]');
   s = await S();
   ok(await scr() === 'pick' && s.coins === 30 && !s.princess && !Object.keys(s.owned).length && s.review.length === 0, '모두 지우면 처음 상태');
+  ok(s.pin === '0909' && s.limit === 20 && s.daily.used >= 300, '비밀번호·사용 시간 설정과 오늘 쓴 시간은 남음', JSON.stringify([s.pin, s.limit, s.daily]));
 
   ok(errs.length === 0, '콘솔 오류 없음', errs.join(' | '));
   console.log(fails ? `\n실패 ${fails}건` : '\n모두 통과');

@@ -2,7 +2,10 @@
 (function (root) {
   const KEY = 'princessMath.v1';
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-  const fresh = () => ({ v: 1, coins: 30, princess: null, owned: {}, looks: {}, stages: {}, daily: { date: today(), count: 0, bonus: false }, sound: true, openAll: false, solved: 0, review: [] });
+  // 하루 기록: 푼 문제 수, 약속 보너스, 쓴 시간(초), 부모님이 오늘만 더 준 시간(분)
+  const newDay = () => ({ date: today(), count: 0, bonus: false, used: 0, extra: 0 });
+  // pin: 부모님 비밀번호(없으면 ''), limit: 하루 사용 시간(분, 0이면 제한 없음)
+  const fresh = () => ({ v: 1, coins: 30, princess: null, owned: {}, looks: {}, stages: {}, daily: newDay(), sound: true, openAll: false, solved: 0, review: [], pin: '', limit: 0 });
   // 저장소는 갈아 끼울 수 있다 (기본: localStorage, 안 되면 메모리)
   let mem = null;
   const backend = {
@@ -14,8 +17,10 @@
   // 저장된 데이터를 지금 쓸 수 있는 모양으로 다듬는다 (빠진 칸 채우기, 날짜가 바뀌면 오늘의 약속 새로)
   function normalize(d) {
     const s = Object.assign(fresh(), d && d.v === 1 ? d : {});
-    if (!s.daily || s.daily.date !== today()) s.daily = { date: today(), count: 0, bonus: false };
+    if (!s.daily || s.daily.date !== today()) s.daily = newDay();
+    s.daily.used = Math.max(0, +s.daily.used || 0); s.daily.extra = Math.max(0, +s.daily.extra || 0);
     if (!Array.isArray(s.review)) s.review = [];
+    if (typeof s.pin !== 'string') s.pin = ''; s.limit = Math.max(0, +s.limit || 0);
     return s;
   }
   function load() {
@@ -25,7 +30,8 @@
     return S;
   }
   function save() { S.t = Date.now(); backend.write(JSON.stringify(S)); if (hooks.onSave) hooks.onSave(); }
-  function reset() { S = fresh(); save(); }
+  // 처음부터 다시: 놀이 기록만 지운다. 부모님이 정한 것(비밀번호, 사용 시간)과 오늘 쓴 시간은 그대로
+  function reset() { const o = S; S = fresh(); S.pin = o.pin; S.limit = o.limit; S.sound = o.sound; if (o.daily.date === S.daily.date) { S.daily.used = o.daily.used; S.daily.extra = o.daily.extra; } save(); }
   // 다른 곳(계정)에 보관된 데이터로 바꾼다
   function adopt(d) { S = normalize(d); backend.write(JSON.stringify(S)); }
   const DAILY_GOAL = 10, DAILY_BONUS = 20;
@@ -38,7 +44,7 @@
     owns(id) { return !!S.owned[id]; },
     // 문제 하나를 풀 때마다 부른다. 오늘의 약속을 방금 채웠으면 true
     countSolved() {
-      if (S.daily.date !== today()) S.daily = { date: today(), count: 0, bonus: false };
+      api.rollDay();
       S.daily.count++; S.solved++;
       let hit = false;
       if (S.daily.count >= DAILY_GOAL && !S.daily.bonus) { S.daily.bonus = true; S.coins += DAILY_BONUS; hit = true; }
@@ -56,6 +62,10 @@
       const out = --S.review[j].n <= 0; if (out) S.review.splice(j, 1);
       save(); return out;
     },
+    // 날짜가 바뀌었으면 하루 기록을 새로 시작한다
+    rollDay() { if (S.daily.date === today()) return false; S.daily = newDay(); return true; },
+    // 오늘 남은 사용 시간(초). 제한이 없으면 Infinity
+    timeLeft() { return S.limit > 0 ? (S.limit + S.daily.extra) * 60 - S.daily.used : Infinity; },
     stars(id) { return (S.stages[id] || {}).stars || 0; },
     setStars(id, n) { const o = S.stages[id] || (S.stages[id] = { stars: 0, plays: 0 }); o.plays++; if (n > o.stars) o.stars = n; save(); },
   };

@@ -68,14 +68,54 @@
   const bins = (size = 110) => CLS.map(c => ({ html: card(M.shapeIcon(c, size), M.SHAPES[c].name), value: c }));
   // 한 판 안에서 같은 물건이 두 번 나오지 않게 고른다
   const fresh = (ctx, keys) => { ctx.used = ctx.used || []; const k = pick(keys.filter(x => !ctx.used.includes(x))) || pick(keys); ctx.used.push(k); return k; };
+  // 모양의 성질을 묻는 말 [질문, 답 모양, 도움말]
   const PROPS = [
     ['어느 쪽으로 굴려도 잘 굴러가는 모양은 무엇일까요?', 'ball', '둥글둥글해서 어디로든 굴러가요.'],
-    ['잘 쌓을 수 있지만 굴러가지 않는 모양은 무엇일까요?', 'box', '평평한 부분만 있는 모양이에요.'],
-    ['세우면 쌓을 수 있고, 눕히면 굴러가는 모양은 무엇일까요?', 'cyl', '위아래는 평평하고 옆은 둥글어요.'],
     ['평평한 부분이 없어서 쌓기 어려운 모양은 무엇일까요?', 'ball', '어디를 봐도 둥근 모양이에요.'],
+    ['둥근 부분만 있는 모양은 무엇일까요?', 'ball', '평평한 부분도, 뾰족한 부분도 없어요.'],
+    ['위에 다른 것을 올려놓기 어려운 모양은 무엇일까요?', 'ball', '평평한 부분이 없으면 올려놓기 어려워요.'],
+    ['잘 쌓을 수 있지만 굴러가지 않는 모양은 무엇일까요?', 'box', '평평한 부분만 있는 모양이에요.'],
     ['뾰족한 부분이 있는 모양은 무엇일까요?', 'box', '모서리가 뾰족뾰족해요.'],
+    ['평평한 부분만 있는 모양은 무엇일까요?', 'box', '둥근 부분이 하나도 없어요.'],
+    ['둥근 부분이 없는 모양은 무엇일까요?', 'box', '어디를 만져도 평평해요.'],
+    ['어느 쪽으로 놓아도 잘 쌓을 수 있는 모양은 무엇일까요?', 'box', '모든 쪽이 평평한 모양이에요.'],
+    ['세우면 쌓을 수 있고, 눕히면 굴러가는 모양은 무엇일까요?', 'cyl', '위아래는 평평하고 옆은 둥글어요.'],
     ['평평한 부분과 둥근 부분이 모두 있는 모양은 무엇일까요?', 'cyl', '음료수 캔을 떠올려 봐요.'],
+    ['한쪽 방향으로만 잘 굴러가는 모양은 무엇일까요?', 'cyl', '눕혀서 굴리면 앞으로만 굴러가요.'],
   ];
+  // 물건으로 묻는 말
+  const PROP_OBJS = [
+    ['어느 쪽으로 굴려도 잘 굴러가는 물건을 눌러요.', 'ball', '공 모양을 찾아봐요.'],
+    ['위에 다른 물건을 올려놓기 어려운 물건을 눌러요.', 'ball', '평평한 부분이 없는 물건을 찾아봐요.'],
+    ['밀어도 잘 굴러가지 않는 물건을 눌러요.', 'box', '둥근 부분이 없는 물건을 찾아봐요.'],
+    ['어느 쪽으로 놓아도 잘 쌓을 수 있는 물건을 눌러요.', 'box', '상자 모양을 찾아봐요.'],
+    ['세우면 쌓을 수 있고, 눕히면 굴러가는 물건을 눌러요.', 'cyl', '둥근 기둥 모양을 찾아봐요.'],
+    ['한쪽 방향으로만 잘 굴러가는 물건을 눌러요.', 'cyl', '눕히면 굴러가는 둥근 기둥 모양을 찾아봐요.'],
+  ];
+  // 맞으면 ○, 틀리면 ×를 누르는 문제 [말, 모양, 맞는지, 도움말]
+  const PROP_OX = [
+    ['상자 모양은 잘 굴러가요.', 'box', false, '상자 모양은 둥근 부분이 없어서 잘 굴러가지 않아요.'],
+    ['상자 모양은 잘 쌓을 수 있어요.', 'box', true, '상자 모양은 평평한 부분이 있어서 잘 쌓을 수 있어요.'],
+    ['상자 모양에는 둥근 부분이 있어요.', 'box', false, '상자 모양에는 평평한 부분과 뾰족한 부분만 있어요.'],
+    ['상자 모양에는 뾰족한 부분이 있어요.', 'box', true, '상자 모양의 모서리는 뾰족해요.'],
+    ['둥근 기둥 모양은 눕히면 굴러가요.', 'cyl', true, '옆이 둥글어서 눕히면 굴러가요.'],
+    ['둥근 기둥 모양은 세우면 쌓을 수 있어요.', 'cyl', true, '위아래가 평평해서 세우면 쌓을 수 있어요.'],
+    ['둥근 기둥 모양에는 평평한 부분이 없어요.', 'cyl', false, '둥근 기둥 모양은 위와 아래가 평평해요.'],
+    ['둥근 기둥 모양은 어느 쪽으로 굴려도 잘 굴러가요.', 'cyl', false, '둥근 기둥 모양은 눕혔을 때 한쪽 방향으로만 굴러가요.'],
+    ['공 모양은 잘 쌓을 수 있어요.', 'ball', false, '공 모양은 평평한 부분이 없어서 쌓기 어려워요.'],
+    ['공 모양은 어느 쪽으로 굴려도 잘 굴러가요.', 'ball', true, '공 모양은 둥글둥글해서 어디로든 굴러가요.'],
+    ['공 모양에는 평평한 부분이 있어요.', 'ball', false, '공 모양은 어디를 봐도 둥글어요.'],
+    ['공 모양에는 뾰족한 부분이 없어요.', 'ball', true, '공 모양은 둥근 부분만 있어요.'],
+  ];
+  const OX = [
+    { html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="150" height="150"><circle cx="50" cy="50" r="32" fill="none" stroke="#4b86cc" stroke-width="13"/></svg>`, value: true },
+    { html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="150" height="150"><path d="M22,22L78,78M78,22L22,78" fill="none" stroke="#e8456b" stroke-width="13" stroke-linecap="round"/></svg>`, value: false },
+  ];
+  const STEADY = OKEYS.filter(k => !['candle', 'cake', 'tissue'].includes(k)); // 굴리고 쌓는 이야기에 어울리는 물건만
+  // 한 판 안에서 같은 질문이 되풀이되지 않게 고른다. g가 있으면 그 모양에 대한 질문만
+  const freshQ = (ctx, list, g) => { ctx.q = ctx.q || []; const ok = list.filter(x => !g || x[1] === g), q = pick(ok.filter(x => !ctx.q.includes(x[0]))) || pick(ok); ctx.q.push(q[0]); return q; };
+  const oneEach = keys => shuffle(CLS.map(c => pick(keys.filter(k => OBJ[k].cls === c)))); // 모양마다 물건 하나씩
+  const shapeHint = c => c === 'ball' ? '어디를 봐도 둥글어요.' : c === 'cyl' ? '위아래는 평평하고 옆은 둥글어요.' : '평평한 부분과 뾰족한 부분이 있어요.';
   const u2 = {
     id: 'u2', name: '여러 가지 모양', color: '#7fb8ff', icon: 'gift',
     acts: [
@@ -86,14 +126,38 @@
         },
       },
       {
+        // 자리마다 묻는 방법이 다르다: 물건→모양, 모양→물건, 다른 하나 찾기, 물건→모양, 모은 것→모양
         id: 'u2a2', name: '모양 나누기', gen(i, ctx, g) {
-          const t = fresh(ctx, g ? ofCls(g) : OKEYS), c = OBJ[t].cls;
-          return { say: `${jo(OBJ[t].name, '은', '는')} 어떤 모양일까요?`, visual: card(M.obj(t, 190), OBJ[t].name), kind: 'choice', layout: 'pics', options: bins(), answer: c, tag: c, hint: c === 'ball' ? '어디를 봐도 둥글어요.' : c === 'cyl' ? '위아래는 평평하고 옆은 둥글어요.' : '평평한 부분과 뾰족한 부분이 있어요.' };
+          const t = ['name', 'find', 'odd', 'name', 'group'][i % 5], c = g || pick(CLS), nm = M.SHAPES[c].name;
+          if (t === 'find') {
+            const opts = oneEach(OKEYS), ans = opts.find(k => OBJ[k].cls === c);
+            return { say: `${nm}인 물건을 눌러요.`, kind: 'choice', layout: 'pics', options: opts.map(k => ({ html: card(M.obj(k, 150), OBJ[k].name), value: k })), answer: ans, tag: c, hint: shapeHint(c) };
+          }
+          if (t === 'odd') {
+            const other = pick(CLS.filter(x => x !== c)), odd = pick(ofCls(c)), rest = shuffle(ofCls(other)).slice(0, 3);
+            return { say: '모양이 다른 하나를 눌러요.', kind: 'choice', layout: 'pics', options: shuffle([odd, ...rest]).map(k => ({ html: card(M.obj(k, 130), OBJ[k].name), value: k })), answer: odd, tag: c, hint: `세 개는 ${M.SHAPES[other].name}이에요. 나머지 하나를 찾아봐요.` };
+          }
+          if (t === 'group') {
+            const ks = shuffle(ofCls(c)).slice(0, 3);
+            return { say: '같은 모양끼리 모았어요. 어떤 모양일까요?', visual: `<div class="objrow">${ks.map(k => M.obj(k, 120)).join('')}</div>`, kind: 'choice', layout: 'pics', options: bins(), answer: c, tag: c, hint: shapeHint(c) };
+          }
+          const o = fresh(ctx, g ? ofCls(g) : OKEYS), oc = OBJ[o].cls;
+          return { say: `${jo(OBJ[o].name, '은', '는')} 어떤 모양일까요?`, visual: card(M.obj(o, 190), OBJ[o].name), kind: 'choice', layout: 'pics', options: bins(), answer: oc, tag: oc, hint: shapeHint(oc) };
         },
       },
       {
+        // 자리마다 묻는 방법이 다르다: 성질→모양, 성질→물건, ○×, 성질→모양, 성질→물건
         id: 'u2a3', name: '굴리고 쌓아요', gen(i, ctx, g) {
-          ctx.order = ctx.order || shuffle(PROPS); const q = g ? pick(PROPS.filter(x => x[1] === g)) : ctx.order[i % ctx.order.length];
+          const t = ['shape', 'obj', 'ox', 'shape', 'obj'][i % 5];
+          if (t === 'obj') {
+            const q = freshQ(ctx, PROP_OBJS, g), opts = oneEach(STEADY);
+            return { say: q[0], kind: 'choice', layout: 'pics', options: opts.map(k => ({ html: card(M.obj(k, 150), OBJ[k].name), value: k })), answer: opts.find(k => OBJ[k].cls === q[1]), tag: q[1], hint: q[2] };
+          }
+          if (t === 'ox') {
+            const q = freshQ(ctx, PROP_OX, g);
+            return { say: `${q[0]} 맞을까요?`, visual: card(M.shapeIcon(q[1], 150), M.SHAPES[q[1]].name), kind: 'choice', layout: 'pics', options: OX, answer: q[2], tag: q[1], hint: q[3] };
+          }
+          const q = freshQ(ctx, PROPS, g);
           return { say: q[0], kind: 'choice', layout: 'pics', options: bins(170), answer: q[1], tag: q[1], hint: q[2] };
         },
       },
