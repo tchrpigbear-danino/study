@@ -24,7 +24,7 @@
         `<div class="opts"><button class="btn big pink" data-act="check">다 담았어요!</button></div>`;
     }
     if (p.kind === 'pad') {
-      return `<div class="q-visual">${p.visual || ''}</div>${msg}<div class="padrow"><div class="padbox" id="pad-val"></div><button class="btn ghost" data-act="pad-del">지우기</button><button class="btn pink" data-act="pad-ok">확인</button></div>` +
+      return `<div class="q-visual">${p.visual || ''}</div>${msg}<div class="padrow"><div class="padbox${(p.digits || 2) > 2 ? ' wide' : ''}" id="pad-val"></div><button class="btn ghost" data-act="pad-del">지우기</button><button class="btn pink" data-act="pad-ok">확인</button></div>` +
         `<div class="opts pad10">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button class="opt" data-act="pad" data-d="${d}">${d}</button>`).join('')}</div>`;
     }
     const lay = p.layout || 'nums';
@@ -36,7 +36,7 @@
     const p = Q.list[Q.i]; Q.tries = 0; Q.lock = false; Q.basket = []; Q.pad = '';
     const info = Pr.find(p.src.a);
     $('#q-title').innerHTML = (Q.review ? `<b style="background:#e8456b">다시 풀기</b>` : `<b style="background:${info.unit.color}">${info.ui + 1}단계</b>`) + info.act.name;
-    $('#q-say').textContent = p.say; $('#q-prog').innerHTML = prog();
+    $('#q-say').textContent = p.say; $('#q-say').parentNode.classList.toggle('long', p.say.length > 31); $('#q-prog').innerHTML = prog();
     const b = $('#q-body'); b.className = 'q-body kind-' + p.kind + ' lay-' + (p.layout || 'nums'); b.innerHTML = body(p);
     root.__quiz = { problem: p, index: Q.i, act: p.src.a, review: !!Q.review }; // 점검용
   }
@@ -87,7 +87,7 @@
         Sfx.play('pop'); showCount();
       },
       check(el) { if (Q.lock) return; (Q.basket.length === Q.list[Q.i].answer ? right : wrong)(el); },
-      pad(el) { if (Q.lock || Q.pad.length >= 2) return; Q.pad = (Q.pad === '0' ? '' : Q.pad) + el.dataset.d; $('#pad-val').textContent = Q.pad; Sfx.play('tap'); },
+      pad(el) { if (Q.lock || Q.pad.length >= (Q.list[Q.i].digits || 2)) return; Q.pad = (Q.pad === '0' ? '' : Q.pad) + el.dataset.d; $('#pad-val').textContent = Q.pad; Sfx.play('tap'); },
       'pad-del': () => { if (Q.lock) return; Q.pad = Q.pad.slice(0, -1); $('#pad-val').textContent = Q.pad; },
       'pad-ok'() { if (Q.lock) return; if (!Q.pad) { say('수를 눌러서 답을 써요.', 'hint'); return; } const box = $('#pad-val'); if (+Q.pad === Q.list[Q.i].answer) right(box); else { wrong(box); Q.pad = ''; setTimeout(() => { if (!Q.lock) box.textContent = ''; }, 500); } },
     },

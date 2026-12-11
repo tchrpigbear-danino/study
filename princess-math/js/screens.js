@@ -34,22 +34,32 @@
     on: { parent: () => parentGate() },
   };
 
-  /* ---------- 수학 지도 ---------- */
-  const isOpen = idx => idx === 0 || St.s.openAll || St.stars(Pr.ALL[idx - 1].act.id) > 0;
+  /* ---------- 수학 지도: 왼쪽에서 학기와 단계를 고르고, 오른쪽에서 활동 8개를 고른다 ---------- */
+  // 열림: 맨 처음 활동, 이미 별을 받은 활동, 바로 앞 활동에서 별을 받은 활동
+  const isOpen = idx => idx === 0 || St.s.openAll || St.stars(Pr.ALL[idx].act.id) > 0 || St.stars(Pr.ALL[idx - 1].act.id) > 0;
+  const MAP = { si: -1, ui: 0 }; // 지금 보고 있는 학기와 단계
   A.screens.map = {
     render() {
-      const nextIdx = Pr.ALL.findIndex((x, i) => isOpen(i) && St.stars(x.act.id) === 0);
-      const left = St.s.review.length;
-      return top('수학 모험 <small>1학년 1학기</small>', 'home', `<button class="btn again${left ? '' : ' none'}" data-act="review">틀린 문제 다시 풀기<i>${left}</i></button>`) + `<div class="map">${Pr.UNITS.map((u, ui) => {
-        const got = u.acts.reduce((s, a) => s + St.stars(a.id), 0);
-        return `<div class="unit" style="--c:${u.color}"><div class="u-head"><i>${ui + 1}단계</i><b>${u.name}</b><span>${A.ICON.star(26)} ${got} / 12</span></div>` +
-          u.acts.map((a, ai) => {
-            const idx = ui * 4 + ai, open = isOpen(idx), st = St.stars(a.id);
-            return `<button class="node${open ? '' : ' locked'}${idx === nextIdx ? ' next' : ''}" data-act="play" data-id="${a.id}" data-open="${open ? 1 : 0}"><i>${open ? ai + 1 : A.ICON.lock(34)}</i><span><b>${a.name}</b><em>${open ? A.stars(st, 26) : '앞 활동을 먼저 해요'}</em></span></button>`;
-          }).join('') + `</div>`;
-      }).join('')}</div>`;
+      const nextIdx = Pr.ALL.findIndex((x, i) => isOpen(i) && St.stars(x.act.id) === 0), nx = Pr.ALL[Math.max(0, nextIdx)];
+      if (MAP.si < 0 || !Pr.SEMS[MAP.si] || !Pr.SEMS[MAP.si].units[MAP.ui]) { MAP.si = nx.si; MAP.ui = nx.ui; }
+      const sem = Pr.SEMS[MAP.si], unit = sem.units[MAP.ui], left = St.s.review.length, got = u => u.acts.reduce((s, a) => s + St.stars(a.id), 0);
+      const base = Pr.ALL.findIndex(x => x.unit === unit);
+      return top(`수학 모험 <small>${sem.name}</small>`, 'home', `<button class="btn again${left ? '' : ' none'}" data-act="review">틀린 문제 다시 풀기<i>${left}</i></button>`) +
+        `<div class="map"><div class="side">` +
+        (Pr.SEMS.length > 1 ? `<div class="sems">${Pr.SEMS.map((s, i) => `<button class="sem${i === MAP.si ? ' on' : ''}" data-act="sem" data-i="${i}">${s.name}</button>`).join('')}</div>` : '') +
+        sem.units.map((u, ui) => `<button class="ubtn${ui === MAP.ui ? ' on' : ''}" data-act="unit" data-i="${ui}" style="--c:${u.color}"><i>${ui + 1}</i><span><b>${u.name}</b><em>${A.ICON.star(20)} ${got(u)} / ${u.acts.length * 3}</em></span></button>`).join('') +
+        `</div><div class="acts" style="--c:${unit.color}">` +
+        unit.acts.map((a, ai) => {
+          const idx = base + ai, open = isOpen(idx), st = St.stars(a.id);
+          return `<button class="node${open ? '' : ' locked'}${idx === nextIdx ? ' next' : ''}" data-act="play" data-id="${a.id}" data-open="${open ? 1 : 0}"><i>${open ? ai + 1 : A.ICON.lock(40)}</i><b>${a.name}</b><em>${open ? A.stars(st, 34) : '앞 활동을 먼저 해요'}</em></button>`;
+        }).join('') + `</div></div>`;
     },
-    on: { review: () => root.Quiz.startReview(), play(el) { if (el.dataset.open === '1') { Sfx.play('tap'); root.Quiz.start(el.dataset.id); } else { Sfx.play('bad'); A.toast('앞의 활동에서 별을 받으면 열려요.'); } } },
+    on: {
+      review: () => root.Quiz.startReview(),
+      sem(el) { Sfx.play('tap'); MAP.si = +el.dataset.i; MAP.ui = 0; A.show('map'); },
+      unit(el) { Sfx.play('tap'); MAP.ui = +el.dataset.i; A.show('map'); },
+      play(el) { if (el.dataset.open === '1') { Sfx.play('tap'); root.Quiz.start(el.dataset.id); } else { Sfx.play('bad'); A.toast('앞의 활동에서 별을 받으면 열려요.'); } },
+    },
   };
 
   /* ---------- 옷가게 · 미용실 · 옷장 (같은 틀) ---------- */

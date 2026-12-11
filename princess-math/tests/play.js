@@ -33,7 +33,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
 
   console.log('2. 지도와 잠금');
   await page.click('[data-to="map"]'); await fast();
-  ok(await page.locator('.node.locked').count() === 19, '처음에는 첫 활동만 열림');
+  ok(await page.locator('.node').count() === 8 && await page.locator('.node.locked').count() === 7 && await page.locator('.ubtn').count() === 5, '단계 5개, 활동 8개, 처음에는 첫 활동만 열림');
   await page.locator('.node.locked').first().click();
   ok(await scr() === 'map', '잠긴 활동은 시작되지 않음');
 
@@ -56,7 +56,8 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
 
   console.log('4. 다음 활동(수만큼 담기)과 오늘의 약속');
   await page.click('[data-act="next"]');
-  ok((await page.evaluate(() => __quiz.act)) === 'u1a2', '다음 활동으로 이어짐');
+  ok((await page.evaluate(() => __quiz.act)) === 'u1a5', '다음 활동으로 이어짐');
+  await page.evaluate(() => Quiz.start('u1a2'));
   await answer(false); await page.waitForTimeout(40); await answer(false); await page.waitForTimeout(40);
   ok(await page.locator('#c-count.on').count() === 1, '두 번 틀리면 바구니 개수 표시');
   await answer(true); await page.waitForTimeout(90);
@@ -124,11 +125,14 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   ok(await scr() === 'home' && s2.princess === 'rapunzel' && s2.coins === s.coins && s2.stages.u1a2.stars === 3 && s2.owned.h_bob, '코인·별·산 물건·공주가 저장됨');
 
   console.log('11. 단계 잠금 해제와 부모님 설정');
-  await page.evaluate(() => { Quiz.delay = 30; ['u1a1', 'u1a2', 'u1a3', 'u1a4'].forEach(id => State.setStars(id, 1)); App.show('shop'); });
+  await page.evaluate(() => { Quiz.delay = 30; Problems.UNITS[0].acts.forEach(a => State.setStars(a.id, 1)); App.show('shop'); });
   await page.click('[data-act="tab"][data-i="5"]');
   ok(await page.locator('.item.locked').count() === 0, '1단계를 모두 끝내면 요술봉이 열림');
   await page.evaluate(() => App.show('map'));
-  ok(await page.locator('[data-id="u2a1"]:not(.locked)').count() === 1 && await page.locator('[data-id="u2a2"].locked').count() === 1, '1단계를 끝내면 2단계 첫 활동만 새로 열림');
+  ok((await page.textContent('.ubtn.on')).includes('여러 가지 모양'), '지도는 다음에 할 단계를 보여 줌');
+  ok(await page.locator('[data-id="u2a1"]:not(.locked)').count() === 1 && await page.locator('.node.locked').count() === 7, '1단계를 끝내면 2단계 첫 활동만 새로 열림');
+  await page.click('.ubtn[data-i="0"]');
+  ok(await page.locator('.node.locked').count() === 0 && await page.locator('[data-id="u1a5"]').count() === 1, '단계를 누르면 그 단계의 활동이 보임');
   await page.evaluate(() => App.show('home')); await page.click('[data-act="parent"]');
   const q = await page.textContent('.m-text'); const m = q.match(/(\d) × (\d)/); const ans = String(m[1] * m[2]);
   await page.click('.keys [data-d="1"]'); await page.click('.keys [data-d="1"]');
@@ -144,19 +148,24 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await page.click('[data-act="open"]'); await page.click('[data-act="x"]'); await page.click('[data-to="map"]');
   ok(await page.locator('.node.locked').count() === 0, '모든 단계 열어 두기');
 
-  console.log('12. 20개 활동을 모두 끝까지');
+  console.log('12. 모든 활동을 끝까지');
   const ids = await page.evaluate(() => Problems.ALL.map(x => x.act.id));
   for (const id of ids) { await page.evaluate(i => Quiz.start(i), id); await playRound(); if (await scr() !== 'result') { ok(false, id + ' 판이 끝나지 않음'); break; } }
-  ok(Object.keys((await S()).stages).length === 20, '20개 활동 모두 기록됨');
+  ok(Object.keys((await S()).stages).length === ids.length && ids.length % 8 === 0, ids.length + '개 활동 모두 기록됨');
 
-  console.log('12-1. 문제 생성기를 활동마다 400판씩 만들어 정답 점검');
+  console.log('12-1. 문제 생성기를 활동마다 200판씩 만들어 정답 점검');
   const bad = await page.evaluate(() => {
     const out = [], num = s => (s.match(/\d+/g) || []).map(Number);
-    for (const { act } of Problems.ALL) for (let r = 0; r < 400; r++) Problems.makeRound(act).forEach((p, i) => {
+    const calc = e => (/^[\d+\-*() ]+$/.test(e) ? Function('return ' + e)() : NaN);
+    for (const { act } of Problems.ALL) for (let r = 0; r < 200; r++) Problems.makeRound(act).forEach((p, i) => {
       const where = act.id + '#' + i + ' "' + p.say + '" → ' + p.answer, n = num(p.say), fail = why => out.length < 12 && out.push(where + ' : ' + why);
       if (/undefined|NaN|null/.test(p.say + (p.visual || '') + (p.hint || ''))) fail('글에 빈 값');
+      if (p.eq) { const [l, rr] = p.eq.split('='); if (rr != null ? calc(l) !== calc(rr) : calc(l) !== p.answer) fail('식과 답이 다름: ' + p.eq); }
+      if (p.say.length > 62) fail('글이 너무 김');
+      if (p.kind === 'pad' && String(p.answer).length > (p.digits || 2)) fail('자릿수 모자람');
       if (p.kind === 'choice') {
         const vals = p.options.map(o => o.value);
+        if (p.options.some(o => !(o.html || o.label))) fail('빈 보기');
         if (new Set(vals).size !== vals.length) fail('보기가 겹침');
         if (vals.filter(v => v === p.answer).length !== 1) fail('정답 보기가 하나가 아님');
         if (p.options.length < 2) fail('보기 부족');
@@ -193,11 +202,11 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
       if (act.id === 'u5a3' && /1 작은 수/.test(p.say) && n[0] - 1 !== A) fail('1 작은 수(50)');
       if (act.id === 'u5a3' && /사이/.test(p.say) && (n[0] + 1 !== A || n[1] - 1 !== A)) fail('사이의 수');
       if (act.id === 'u5a3' && A > 50) fail('50 넘음');
-      if (/^u4|u5a4/.test(act.id)) { const vals = p.options.map(o => o.value), want = /(더|가장) (긴|높은|큰|넓은|많이)/.test(p.say) ? Math.max(...vals) : Math.min(...vals); if (act.id !== 'u4a3' && A !== want) fail('비교 답'); }
+      if (/^u4a[12467]$|^u5a4$/.test(act.id)) { const vals = p.options.map(o => o.value), want = /(더|가장) (긴|높은|큰|넓은|많이)/.test(p.say) ? Math.max(...vals) : Math.min(...vals); if (act.id !== 'u4a3' && A !== want) fail('비교 답'); }
     });
     return out;
   });
-  ok(bad.length === 0, '문제 4만 개: 글·보기·정답이 모두 맞음', '\n    ' + bad.join('\n    '));
+  ok(bad.length === 0, `문제 ${ids.length * 1000}개: 글·보기·정답이 모두 맞음`, '\n    ' + bad.join('\n    '));
 
   console.log('12-2. 틀린 문제 다시 풀기');
   const R = async () => (await S()).review;
@@ -222,7 +231,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   rv = await R(); s = await S();
   ok(await scr() === 'result' && rv.length === 1 && rv[0].a === 'u2a2' && rv[0].n === 2, '두 번 한 번에 맞힌 유형은 빠지고, 또 틀린 유형은 남음', JSON.stringify(rv));
   ok(s.coins === c1 + 3 * 4 + 1 + 5, '복습도 코인: 3×4 + 1 + 보너스 5', 'coins=' + (s.coins - c1));
-  ok((await page.textContent('.res-sub')).includes('잘 아는 문제 2개') && Object.keys(s.stages).length === 20, '복습 결과 화면, 별 기록은 그대로');
+  ok((await page.textContent('.res-sub')).includes('잘 아는 문제 2개') && Object.keys(s.stages).length === ids.length, '복습 결과 화면, 별 기록은 그대로');
   await page.click('[data-act="review"]');
   qz = await page.evaluate(() => document.querySelectorAll('#q-prog i').length);
   ok(qz === 3, '유형이 1개면 3문제');

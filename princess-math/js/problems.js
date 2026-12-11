@@ -288,9 +288,15 @@
     ],
   };
 
-  const UNITS = [u1, u2, u3, u4, u5];
+  /* ===== 학기 · 단계 · 활동 차례 ===== */
+  const SEMS = [{ id: 's11', name: '1학년 1학기', short: '1-1', units: [u1, u2, u3, u4, u5] }];
+  const UNITS = [], ALL = []; // 모든 학기의 단계와 활동을 차례대로 늘어놓은 것
+  function index() {
+    UNITS.length = 0; ALL.length = 0;
+    SEMS.forEach((sem, si) => sem.units.forEach((unit, ui) => { const gi = UNITS.length; UNITS.push(unit); unit.acts.forEach((act, ai) => ALL.push({ sem, si, unit, ui, gi, act, ai, index: ALL.length })); }));
+  }
+  index();
   const ROUND = 5; // 한 판에 푸는 문제 수
-  // 한 판(문제 5개)을 만든다. 같은 문제가 되풀이되지 않게 한다
   // 문제마다 src(어느 활동의 몇째 자리, 세부 유형)를 붙여 둔다. 틀리면 이것으로 비슷한 문제를 다시 만든다
   function build(list) {
     const ctxs = {}, out = [], seen = new Set();
@@ -302,7 +308,6 @@
     return out;
   }
   const makeRound = act => build(Array.from({ length: ROUND }, (_, i) => ({ act, i })));
-  const ALL = []; UNITS.forEach((u, ui) => u.acts.forEach((a, ai) => ALL.push({ unit: u, act: a, ui, ai, index: ALL.length })));
   const find = id => ALL.find(x => x.act.id === id);
   // 복습 한 판: 오래된 것부터 최대 5유형. 유형이 적으면 한 유형을 두 번씩 내서 3~5문제를 채운다
   function makeReview(entries) {
@@ -310,5 +315,30 @@
     const len = Math.min(ROUND, Math.max(3, es.length * 2));
     return build(Array.from({ length: len }, (_, j) => { const e = es[j % es.length]; return { act: find(e.a).act, i: e.i, g: e.g }; }));
   }
-  root.Problems = { UNITS, ROUND, makeRound, makeReview, ALL, find };
+
+  /* ===== 다른 파일(더한 활동, 다른 학기)에서 함께 쓰는 도구 ===== */
+  const NATIVE = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'], TENS = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'], SINO = ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+  const native = n => TENS[Math.floor(n / 10)] + NATIVE[n % 10];                         // 1~99: 하나, 열둘, 서른다섯
+  const sino = n => { if (n === 0) return '영'; let s = ''; [[1000, '천'], [100, '백'], [10, '십'], [1, '']].forEach(([v, w]) => { const d = Math.floor(n / v) % 10; if (d) s += (d === 1 && v > 1 ? '' : SINO[d]) + w; }); return s; }; // 삼십이, 팔백오, 천이백
+  const words = list => list.map(w => ({ label: w, value: w }));
+  const wordQ = (say, list, answer, o = {}) => Object.assign({ say, kind: 'choice', layout: 'words', options: words(shuffle(list)), answer }, o);
+  // 수 고르기 문제. o.near 로 헷갈리는 수(±10, ±100 같은)를 더 넣을 수 있다
+  function numQ(say, ans, o = {}) {
+    const min = o.min != null ? o.min : Math.max(0, ans - 6), max = o.max != null ? o.max : ans + 6, set = new Set([ans]);
+    shuffle(o.near || []).forEach(d => { const v = ans + d; if (set.size < 3 && v >= min && v <= max) set.add(v); });
+    let guard = 0; while (set.size < 4 && guard++ < 200) { const v = ans + pick([-3, -2, -1, 1, 2, 3]); if (v >= min && v <= max) set.add(v); }
+    for (let v = min; set.size < 4 && v <= max; v++) set.add(v);
+    return Object.assign({ say, kind: 'choice', options: [...set].sort((a, b) => a - b).map(v => ({ label: String(v), value: v })), answer: ans }, o.more || {}, { visual: o.visual, hint: o.hint, eq: o.eq });
+  }
+  // 수 쓰기 문제 (자릿수는 답보다 한 자리 넉넉하게, 가장 많이 4자리)
+  const padQ = (say, ans, o = {}) => ({ say, kind: 'pad', answer: ans, digits: o.digits || Math.min(4, Math.max(2, String(ans).length)), visual: o.visual, hint: o.hint, eq: o.eq });
+  const kit = { R, pick, shuffle, hasBatchim, jo, jn, ORD, COLORS, numOpts, digits, card, distinct, CLS, OBJ, OKEYS, ofCls, bins, fresh, freshQ, oneEach, shapeHint, native, sino, words, wordQ, numQ, padQ };
+
+  const api = {
+    SEMS, UNITS, ALL, ROUND, makeRound, makeReview, find, kit,
+    // 있는 단계에 활동을 더하고 차례를 정한다
+    addActs(unitId, acts, order) { const u = UNITS.find(x => x.id === unitId); u.acts.push(...acts); if (order) u.acts.sort((p, q) => order.indexOf(p.id) - order.indexOf(q.id)); index(); },
+    addSemester(sem) { SEMS.push(sem); index(); },
+  };
+  root.Problems = api;
 })(typeof window !== 'undefined' ? window : globalThis);

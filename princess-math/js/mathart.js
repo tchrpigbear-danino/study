@@ -84,7 +84,7 @@
     const W = 440, H = 290, pos = a => a.length === 1 ? [[220, 0]] : [[104, 0], [336, 0]];
     const bub = (x, y, v) => v === '?' ? `<circle cx="${x}" cy="${y}" r="62" fill="#fff6fa" stroke="#ff8fb0" stroke-width="4" stroke-dasharray="10 8"/><text x="${x}" y="${y + 22}" text-anchor="middle" font-size="64" fill="#ff8fb0">?</text>`
       : `<circle cx="${x}" cy="${y}" r="62" fill="#fff" ${S('#b9a4c4', 4)}/><text x="${x}" y="${y + 8}" text-anchor="middle" font-size="60" fill="#5a3d4a">${v}</text>` +
-      Array.from({ length: v }, (_, i) => { const per = Math.min(v, 5), row = Math.floor(i / 5), inRow = row === 0 ? per : v - 5; return `<circle cx="${f1(x + ((i % 5) - (inRow - 1) / 2) * 12)}" cy="${y + 24 + row * 12}" r="4.6" fill="#ff8fb0"/>`; }).join('');
+      Array.from({ length: v <= 10 ? v : 0 }, (_, i) => { const per = Math.min(v, 5), row = Math.floor(i / 5), inRow = row === 0 ? per : v - 5; return `<circle cx="${f1(x + ((i % 5) - (inRow - 1) / 2) * 12)}" cy="${y + 24 + row * 12}" r="4.6" fill="#ff8fb0"/>`; }).join('');
     const tp = pos(top).map(p => [p[0], 70]), bp = pos(bottom).map(p => [p[0], 220]); let s = '';
     tp.forEach(a => bp.forEach(b => s += `<path d="M${a[0]},${a[1]}L${b[0]},${b[1]}" ${S('#d9cbe2', 6)}/>`));
     top.forEach((v, i) => s += bub(tp[i][0], tp[i][1], v)); bottom.forEach((v, i) => s += bub(bp[i][0], bp[i][1], v));
@@ -176,5 +176,5 @@
     return svg(w + 6, h + 6, s);
   }
 
-  root.MathArt = { ICONS, ICON_KEYS, icon, scatter, rowsOf, dots, tenFrame, rods, numCards, numberLine, bond, eq, OBJECTS, SHAPES, obj, shapeIcon, pencil, ribbon, tower, tallFlower, seesaw, cup, jar, blanket };
+  root.MathArt = { prim: { box, cyl, ball, S, svg, shade, f1 }, ICONS, ICON_KEYS, icon, scatter, rowsOf, dots, tenFrame, rods, numCards, numberLine, bond, eq, OBJECTS, SHAPES, obj, shapeIcon, pencil, ribbon, tower, tallFlower, seesaw, cup, jar, blanket };
 })(typeof window !== 'undefined' ? window : globalThis);
