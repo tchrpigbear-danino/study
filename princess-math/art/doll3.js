@@ -11,7 +11,7 @@
     r = Math.round(r + (t - r) * a); g = Math.round(g + (t - g) * a); b = Math.round(b + (t - b) * a);
     return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
-  const st = (c, w = 2) => `stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+  const st = (c, w = 2) => `stroke="${c}" stroke-width="${(w * .62).toFixed(2)}" stroke-opacity=".8" stroke-linejoin="round" stroke-linecap="round"`;
   const mirror = s => `<g transform="translate(320,0) scale(-1,1)">${s}</g>`;
   const f1 = n => n.toFixed(1);
 
@@ -99,6 +99,8 @@
     const id = 'v' + (uid++);
     return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".17"/><stop offset=".3" stop-color="#fff" stop-opacity=".2"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs><path d="${d}" fill="url(#${id})"/>`;
   }
+
+  const hl = d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".32"/>`;
 
   /* ---------- 머리 ---------- */
   function hairBack(h) {
@@ -191,14 +193,14 @@
     return s;
   }
   function head(cfg) {
-    const k = cfg.skin, dk = shade(k, -0.3), fc = cfg.face || {};
+    const k = cfg.skin, dk = shade(k, -0.3), fc = cfg.face || {}, kg = grad(shade(k, 0.14), shade(k, -0.08));
     return `<circle cx="115" cy="99" r="6.5" fill="${k}" ${st(dk, 1.6)}/><circle cx="205" cy="99" r="6.5" fill="${k}" ${st(dk, 1.6)}/>` +
-      `<path d="${FACES[fc.shape] || FACES.oval}" fill="${k}" ${st(dk, 1.6)}/>` +
+      kg.def + `<path d="${FACES[fc.shape] || FACES.oval}" fill="${kg.id}" ${st(dk, 1.6)}/>` +
       ((cfg.acc || []).includes('earrings') ? `<circle cx="114" cy="108" r="3" fill="#ffd84d" ${st('#c8921d', 1)}/><circle cx="206" cy="108" r="3" fill="#ffd84d" ${st('#c8921d', 1)}/>` : '');
   }
 
   /* ---------- 몸 ---------- */
-  const POSES = { down: [[132, 166], [121, 214], [113, 262]], skirt: [[132, 166], [113, 208], [93, 246]], up: [[132, 166], [98, 200], [62, 172]], chest: [[132, 166], [118, 212], [146, 196]] };
+  const POSES = { down: [[132, 166], [121, 214], [113, 262]], skirt: [[132, 166], [113, 208], [93, 246]], up: [[132, 166], [98, 200], [62, 172]], chest: [[132, 166], [118, 212], [146, 196]], hold: [[132, 166], [110, 212], [127, 190]] };
   const lerp = (A, B, t) => [f1(A[0] + (B[0] - A[0]) * t), f1(A[1] + (B[1] - A[1]) * t)];
   function armGeo(pose) {
     const [S, E, W] = POSES[pose] || POSES.down, a = Math.atan2(W[1] - E[1], W[0] - E[0]);
@@ -208,12 +210,13 @@
   const hand = (g, fill, dk) => `<ellipse cx="${f1(g.H[0])}" cy="${f1(g.H[1])}" rx="8.6" ry="7" transform="rotate(${f1(g.a * 180 / Math.PI)} ${f1(g.H[0])} ${f1(g.H[1])})" fill="${fill}" ${st(dk, 1.8)}/>`;
   function body(cfg, gL, gR) {
     const k = cfg.skin, dk = shade(k, -0.3);
-    const leg = (x1, x2) => `<path d="M${x1},256L${x2},528" stroke="${dk}" stroke-width="16.5" stroke-linecap="round"/><path d="M${x1},256L${x2},528" stroke="${k}" stroke-width="13" stroke-linecap="round"/>`;
+    const leg = (x1, x2) => `<path d="M${x1},256L${x2},528" stroke="${dk}" stroke-width="14.6" stroke-linecap="round"/><path d="M${x1},256L${x2},528" stroke="${k}" stroke-width="13" stroke-linecap="round"/>`;
     const legs = leg(150, 148) + leg(170, 172);
-    const torso = `<path d="M152,126L152,154Q160,158 168,154L168,126Z" fill="${k}" ${st(dk, 1.8)}/>` +
-      `<path d="M130,157Q160,150 190,157C192,182 184,206 180,226L184,262Q160,268 136,262L140,226C136,206 128,182 130,157Z" fill="${k}" ${st(dk, 1.8)}/>`;
+    const kg = grad(shade(k, 0.1), shade(k, -0.1));
+    const torso = kg.def + `<path d="M152,126L152,154Q160,158 168,154L168,126Z" fill="${k}" ${st(dk, 1.8)}/><ellipse cx="160" cy="146" rx="8" ry="6" fill="#a0522d" opacity=".2"/>` +
+      `<path d="M130,157Q160,150 190,157C192,182 184,206 180,226L184,262Q160,268 136,262L140,226C136,206 128,182 130,157Z" fill="${kg.id}" ${st(dk, 1.8)}/>`;
     const slip = `<path d="M134,166Q147,174 160,168Q173,174 186,166C188,186 183,208 180,226L190,300Q160,310 130,300L140,226C137,208 132,186 134,166Z" fill="#fff" ${st('#d9c3cf', 1.4)}/>`;
-    const arm = g => line(g.d, dk, 15) + line(g.d, k, 11.5) + hand(g, k, dk);
+    const arm = g => line(g.d, dk, 13.2) + line(g.d, k, 11.5) + hand(g, k, dk);
     return { legs, torso: torso + slip, arms: arm(gL) + mirror(arm(gR)) };
   }
   function shoes(sh) {
@@ -239,7 +242,7 @@
       case 'simple': { // 수수한 평상복 (+앞치마, 기운 자국)
         const g = grad(m, shade(m, -0.12));
         under = g.def + `<path d="M140,225C118,282 100,360 90,430Q160,450 230,430C220,360 202,282 180,225Z" fill="${g.id}" ${S}/>` +
-          `<path d="M94,412Q160,432 226,412L230,430Q160,450 90,430Z" fill="${shade(m, -0.18)}" ${S}/>` + vol('M140,225C118,282 100,360 90,430Q160,450 230,430C220,360 202,282 180,225Z') +
+          `<path d="M94,412Q160,432 226,412L230,430Q160,450 90,430Z" fill="${shade(m, -0.18)}" ${S}/>` + vol('M140,225C118,282 100,360 90,430Q160,450 230,430C220,360 202,282 180,225Z') + hl('M130,280Q116,340 108,400') +
           `<path d="M124,300Q112,360 104,424M196,300Q208,360 216,424M160,250L160,436" fill="none" stroke="${dk}" stroke-width="1.3" opacity=".25"/>`;
         if (d.apron) under += `<path d="M146,232C140,300 135,356 132,410Q160,420 188,410C185,356 180,300 174,232Z" fill="${sub}" ${st(shade(sub, -0.25), 1.6)}/><path d="M166,330h16v18q-8,5 -16,0Z" fill="${shade(sub, -0.06)}" ${st(shade(sub, -0.3), 1.2)}/>`;
         if (d.patch) under += `<rect x="108" y="356" width="18" height="16" rx="2" transform="rotate(-10 117 364)" fill="${d.patch}" stroke="${shade(d.patch, -0.4)}" stroke-width="1.4" stroke-dasharray="3 2.4"/><rect x="198" y="300" width="14" height="14" rx="2" transform="rotate(14 205 307)" fill="${shade(d.patch, 0.3)}" stroke="${shade(d.patch, -0.4)}" stroke-width="1.4" stroke-dasharray="3 2.4"/>`;
@@ -260,12 +263,12 @@
           `<path d="M72,514Q104,528 128,533M192,533Q216,528 248,514" fill="none" stroke="${ac}" stroke-width="5" stroke-linecap="round"/>` +
           `<path d="M76,498Q104,512 130,517M190,517Q216,512 244,498" fill="none" stroke="${ac}" stroke-width="1.8" stroke-dasharray="1 6" stroke-linecap="round"/>` +
           `<path d="M118,330Q104,420 92,500M202,330Q216,420 228,500" fill="none" stroke="${dk}" stroke-width="1.3" opacity=".28"/>` +
-          vol('M140,225C110,300 78,440 66,540Q160,566 254,540C242,440 210,300 180,225Z') + `<path d="${BOD}" fill="${m}" ${S}/><path d="M146,166L174,166L164,226L156,226Z" fill="${sub}" ${st(acd, 1.3)}/>` +
+          vol('M140,225C110,300 78,440 66,540Q160,566 254,540C242,440 210,300 180,225Z') + hl('M126,300Q106,400 92,510') + `<path d="${BOD}" fill="${m}" ${S}/><path d="M146,166L174,166L164,226L156,226Z" fill="${sub}" ${st(acd, 1.3)}/>` +
           `<circle cx="160" cy="180" r="2.4" fill="${ac}"/><circle cx="160" cy="194" r="2.4" fill="${ac}"/><circle cx="160" cy="208" r="2.4" fill="${ac}"/>` +
           `<path d="M131,159Q146,170 160,163Q174,170 189,159" fill="none" stroke="${ac}" stroke-width="3.4" stroke-linecap="round"/>` +
           `<path d="M139,221Q160,240 181,221L181,230Q160,250 139,230Z" fill="${ac}" ${st(acd, 1.4)}/>` + motif(mo === 'snow' ? 'star' : mo, 160, 238, 5, '#fff');
-const sleeve = g => line(`M${g.S}L${g.E}L${lerp(g.E, g.W, .7)}`, dk, 18.5) + line(`M${g.S}L${g.E}L${lerp(g.E, g.W, .7)}`, m, 15) +
-          line(`M${lerp(g.E, g.W, .42)}L${lerp(g.E, g.W, .9)}`, shade(sub, -0.3), 25) + line(`M${lerp(g.E, g.W, .42)}L${lerp(g.E, g.W, .9)}`, sub, 21.5) + line(`M${lerp(g.E, g.W, .9)}L${lerp(g.E, g.W, .91)}`, ac, 21.5) + line(`M${lerp(g.E, g.W, .8)}L${lerp(g.E, g.W, .89)}`, sub, 22) +
+const sleeve = g => line(`M${g.S}L${g.E}L${lerp(g.E, g.W, .7)}`, dk, 16.6) + line(`M${g.S}L${g.E}L${lerp(g.E, g.W, .7)}`, m, 15) +
+          line(`M${lerp(g.E, g.W, .42)}L${lerp(g.E, g.W, .9)}`, shade(sub, -0.3), 23) + line(`M${lerp(g.E, g.W, .42)}L${lerp(g.E, g.W, .9)}`, sub, 21.5) + line(`M${lerp(g.E, g.W, .9)}L${lerp(g.E, g.W, .91)}`, ac, 21.5) + line(`M${lerp(g.E, g.W, .8)}L${lerp(g.E, g.W, .89)}`, sub, 22) +
           `<ellipse cx="126" cy="168" rx="13" ry="11" fill="${shade(m, 0.18)}" ${S}/><path d="M115,172Q126,180 138,173" fill="none" stroke="${ac}" stroke-width="2.4" stroke-linecap="round"/>`;
         over = sleeve(gL) + mirror(sleeve(gR));
         break;
@@ -286,7 +289,7 @@ const sleeve = g => line(`M${g.S}L${g.E}L${lerp(g.E, g.W, .7)}`, dk, 18.5) + lin
           `<path d="M112,300Q78,400 60,530M128,290Q104,400 82,548" fill="none" stroke="${dk}" stroke-width="1.2" opacity=".28"/>` +
           `<path d="M34,512Q64,528 94,533" fill="none" stroke="${ac}" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>` +
           [[58, 486], [84, 500], [70, 430], [98, 392], [50, 452], [112, 338], [66, 396], [90, 452], [104, 430], [120, 372], [44, 498], [78, 468], [96, 350], [124, 310], [108, 492]].map((p, i) => i < 2 ? motif(mo, p[0], p[1], 7, d.motifColor) : i < 6 ? sparkle(p[0], p[1], 4 + (i % 2) * 2, '#fff', .9) : `<circle cx="${p[0]}" cy="${p[1]}" r="1.7" fill="#fff" opacity=".85"/>`).join('');
-        under += panel + mirror(panel) + vol('M140,225C84,252 40,420 26,538Q160,574 294,538C280,420 236,252 180,225Z');
+        under += panel + mirror(panel) + vol('M140,225C84,252 40,420 26,538Q160,574 294,538C280,420 236,252 180,225Z') + hl('M116,290Q76,400 54,512');
         under += motif('heart', 160, 262, 0, ac) + `<circle cx="160" cy="250" r="6" fill="${ac}" ${st(acd, 1.3)}/><circle cx="158.4" cy="248.4" r="2" fill="#fff" opacity=".8"/>`;
         under += `<path d="${BOD}" fill="${gO.id}" ${S}/>` +
           `<path d="M150,167Q160,162 170,167L165,227L155,227Z" fill="${shade(sub, 0.3)}" ${st(acd, 1.2)}/>` + dots([160, 176], [160, 196], [160, 216], 4, 2.1, ac) +
@@ -294,7 +297,7 @@ const sleeve = g => line(`M${g.S}L${g.E}L${lerp(g.E, g.W, .7)}`, dk, 18.5) + lin
           `<path d="M139,221Q160,242 181,221L181,229Q160,251 139,229Z" fill="${ac}" ${st(acd, 1.4)}/>`;
         const sl = `<ellipse cx="124" cy="170" rx="16" ry="13" fill="${shade(m, 0.22)}" ${S}/>` + scallops([112, 180], [124, 188], [137, 180], 4, 3.4, '#fff', shade(sub, -0.25)) + `<path d="M114,165Q124,158 134,165" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>`;
         over = sl + mirror(sl);
-if (d.gloves) { const gl = g => line(`M${lerp(g.E, g.W, .1)}L${g.W}`, shade(d.gloves, -0.2), 14.8) + line(`M${lerp(g.E, g.W, .1)}L${g.W}`, d.gloves, 12.2) + hand(g, d.gloves, shade(d.gloves, -0.2)); over = gl(gL) + mirror(gl(gR)) + over; }
+if (d.gloves) { const gl = g => line(`M${lerp(g.E, g.W, .1)}L${g.W}`, shade(d.gloves, -0.2), 13.6) + line(`M${lerp(g.E, g.W, .1)}L${g.W}`, d.gloves, 12.2) + hand(g, d.gloves, shade(d.gloves, -0.2)); over = gl(gL) + mirror(gl(gR)) + over; }
         break;
       }
     }
@@ -329,13 +332,29 @@ if (d.gloves) { const gl = g => line(`M${lerp(g.E, g.W, .1)}L${g.W}`, shade(d.gl
   /* ---------- 조립 ---------- */
   const HEAD = s => `<g transform="translate(160,170) scale(1.4) translate(-160,-137)">${s}</g>`;
   const BODY = s => `<g transform="translate(160,170) scale(.7,.58) translate(-160,-137)">${s}</g>`;
+  // 손에 든 소품 (오른손, 화면 좌표)
+  function prop(type, g) {
+    if (!type) return '';
+    const x = 160 + (160 - g.H[0]) * .7, y = 170 + (g.H[1] - 137) * .58 - 4;
+    switch (type) {
+      case 'apple': return apple(x, y - 8, 9.5);
+      case 'slipper': return `<path d="M${f1(x - 13)},${f1(y - 4)}q2,-9 10,-7q6,2 12,-5q6,0 6,8q0,6 -6,6h-18q-4,0 -4,-2Z" fill="#cfefff" opacity=".85" ${st('#7fb8d8', 1.8)}/><path d="M${f1(x - 8)},${f1(y - 8)}q5,-2 9,1" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>` + sparkle(x + 12, y - 16, 5, '#fff') + sparkle(x - 12, y - 14, 3.5, '#fff6c4');
+      case 'flowers': return `<path d="M${f1(x)},${f1(y + 4)}L${f1(x - 6)},${f1(y - 14)}M${f1(x)},${f1(y + 4)}L${f1(x + 1)},${f1(y - 18)}M${f1(x)},${f1(y + 4)}L${f1(x + 8)},${f1(y - 12)}" stroke="#4f9a4f" stroke-width="1.8" stroke-linecap="round"/>` + leaf(x - 1, y - 2, 5, -150) + bell(x - 6, y - 15, 6, '#8f9cf5') + bell(x + 1, y - 20, 6.5, '#b79cff') + bell(x + 9, y - 13, 5.5, '#fff');
+      default: return `<path d="M${f1(x)},${f1(y + 4)}L${f1(x + 8)},${f1(y - 24)}" stroke="#b9805a" stroke-width="3" stroke-linecap="round"/>` + star(x + 9, y - 28, 10, '#ffd84d', '#c8921d') + sparkle(x + 22, y - 36, 4, '#fff');
+    }
+  }
   function inner(cfg) {
     const acc = cfg.acc || [], pose = cfg.pose || [], gL = armGeo(pose[0]), gR = armGeo(pose[1]), b = body(cfg, gL, gR), d = dress(cfg.dress, gL, gR);
     return HEAD(hairBack(cfg.hair)) + BODY(accBack(acc, cfg) + b.legs + shoes(cfg.shoes) + b.torso + d.under + b.arms + d.over + accNeck(acc, cfg)) +
-      hairMid(cfg.hair) + HEAD(head(cfg) + face(cfg) + hairFront(cfg.hair) + accHead(acc, cfg));
+      prop(cfg.prop, gR) + hairMid(cfg.hair) + HEAD(head(cfg) + face(cfg) + hairFront(cfg.hair) + accHead(acc, cfg));
+  }
+  function stand() {
+    const g = grad('#ffffff', '#e4dcee');
+    return g.def + `<ellipse cx="160" cy="415" rx="96" ry="14" fill="#c4b9d0"/><ellipse cx="160" cy="409" rx="96" ry="14" fill="${g.id}" stroke="#d6cce2" stroke-width="1.5"/><ellipse cx="160" cy="409" rx="82" ry="10.5" fill="none" stroke="#ece6f3" stroke-width="1.5"/><ellipse cx="160" cy="408" rx="56" ry="6" fill="#000" opacity=".1"/>`;
   }
   function draw(cfg, opt = {}) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opt.viewBox || '0 0 320 430'}" ${opt.attrs || ''}>${opt.shadow === false ? '' : '<ellipse cx="160" cy="409" rx="74" ry="8" fill="#000" opacity=".1"/>'}${inner(cfg)}</svg>`;
+    const floor = opt.base ? stand() : opt.shadow === false ? '' : '<ellipse cx="160" cy="409" rx="74" ry="8" fill="#000" opacity=".1"/>';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opt.viewBox || '0 0 320 430'}" ${opt.attrs || ''}>${floor}${inner(cfg)}</svg>`;
   }
   const api = { draw, inner, shade, star, sparkle, heart, bow, flower, snowflake, apple, leaf, bell, motif };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Doll3 = api;

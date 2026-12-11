@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>캐릭터·배경 샘플 v2</title>
+<style>
+@font-face{font-family:Jua;src:url(../assets/fonts/jua-korean-400-normal.woff2) format('woff2'),url(../assets/fonts/jua-latin-400-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;width:1500px;font-family:Jua,sans-serif;color:#5a3d4a;background:linear-gradient(180deg,#fff3f8,#f3efff 60%,#eaf6ff)}
+.wrap{padding:36px 44px 44px}
+h1{font-size:44px;margin:0 0 4px;font-weight:400}
+.sub{font-size:21px;color:#9a7b8a;margin-bottom:22px}
+h2{font-size:28px;font-weight:400;margin:34px 0 12px;display:flex;align-items:center;gap:10px}
+h2 span{font-size:18px;color:#9a7b8a}
+.num{background:#ff8fb0;color:#fff;border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.scene{position:relative;height:466px;border-radius:30px;border:8px solid #fff;box-shadow:0 8px 0 #e6d3e0,0 14px 30px rgba(160,110,150,.18);overflow:hidden}
+.scene>svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.scene .doll{position:absolute;bottom:-2px;height:440px}
+.scene .doll svg{height:100%;display:block}
+.tag{position:absolute;top:14px;background:rgba(255,255,255,.92);border-radius:99px;padding:6px 18px;font-size:26px;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+.tag small{font-size:16px;color:#9a7b8a;margin-left:8px}
+.memo{background:#fff;border-radius:30px;box-shadow:0 8px 0 #e6d3e0;padding:22px 26px;font-size:19px;line-height:1.5}
+.memo b{font-weight:400;font-size:23px;color:#e8456b;display:block;margin-top:10px}
+.memo b:first-child{margin-top:0}
+.memo p{margin:2px 0 0;color:#6b5560}
+.row{display:flex;gap:16px}
+.card{background:#fff;border-radius:24px;box-shadow:0 6px 0 #ecd9e6,0 10px 24px rgba(160,110,150,.12);padding:12px 8px 12px;text-align:center;flex:1;position:relative}
+.card>svg{width:100%;height:330px;display:block}
+.name{font-size:22px;margin-top:2px}
+.who{position:absolute;left:10px;top:10px;font-size:15px;color:#fff;border-radius:10px;padding:2px 9px}
+.price{display:inline-flex;align-items:center;gap:6px;background:#fff6d6;border:2px solid #f2cf5b;border-radius:99px;padding:1px 12px 1px 4px;font-size:18px;color:#a6761a;margin-top:3px}
+.price.free{background:#e9ffe9;border-color:#7ccf8a;color:#3f8a4f;padding-left:12px}
+.coin{width:22px;height:22px;flex:none}
+.sm .card>svg{height:230px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>공주님 수학 놀이터 <span style="font-size:24px;color:#ff8fb0">샘플 v5 — 부드러운 명암 · 옅은 외곽선 · 손에 든 소품</span></h1>
+  <div class="sub">옛 동화 속 신데렐라 · 백설공주 · 라푼젤을 원작 이야기의 특징대로, 직접 디자인해 그린 2D 벡터 그림입니다 (가로 태블릿 화면 기준)</div>
+
+  <h2><b class="num">1</b>세 공주와 동화 속 배경 <span>각 공주의 방(홈 화면) 배경이 됩니다</span></h2>
+  <div class="grid">
+    <div class="scene" id="s1"></div>
+    <div class="scene" id="s2"></div>
+    <div class="scene" id="s3"></div>
+    <div class="memo">
+      <b>신데렐라</b><p>유리 구두, 금빛 무도회 드레스, 호박 마차, 자정을 가리키는 궁전 시계. 처음 옷은 재투성이 앞치마 옷 → 수학으로 코인을 모아 무도회 드레스로!</p>
+      <b>백설공주</b><p>눈처럼 흰 피부, 붉은 입술, 흑단처럼 검은 머리. 숲속 일곱 난쟁이의 오두막(빨랫줄에 모자 7개), 사과나무, 눈꽃 무늬.</p>
+      <b>라푼젤</b><p>금실 같은 아주 긴 땋은 머리, 들판 위의 높은 탑, 이름의 유래인 라푼젤(들상추) 꽃밭과 꽃 무늬.</p>
+      <b style="color:#8d6be0">공통</b><p>옷·머리·액세서리·화장은 세 공주가 서로 바꿔 쓸 수 있고, 색은 자유롭게 물들일 수 있어요.</p>
+    </div>
+  </div>
+
+</div>
+<script src="../art/doll3.js"></script>
+<script src="../art/presets3.js"></script>
+<script src="../art/scenes.js"></script>
+<script>
+const {PRINCESSES:P, HAIR_COLORS, wear} = Presets3;
+const coin = `<svg class="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ffd84d" stroke="#c8921d" stroke-width="2"/>${Doll3.star(12,12.5,6,'#fff6c4')}</svg>`;
+const price = n => n ? `<div class="price">${coin}${n}</div>` : `<div class="price free">처음부터 있음</div>`;
+const scene = (id, bg, p, left, sub, tag) => document.getElementById(id).innerHTML =
+  Scenes.draw(bg,'class="bg"') + `<div class="doll" style="left:${left}px">${Doll3.draw(wear(p,1))}</div><div class="tag" style="${tag}">${p.name}<small>${sub}</small></div>`;
+scene('s1','palace',P.cinderella,196,'자정의 궁전 계단','right:16px');
+scene('s2','forest',P.snowwhite,186,'숲속 오두막','left:16px');
+scene('s3','tower',P.rapunzel,270,'들판의 높은 탑','right:16px');
+
+</script>
+</body>
+</html>
