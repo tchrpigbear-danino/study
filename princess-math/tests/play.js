@@ -1,0 +1,198 @@
+// 동작 점검: 앱을 실제로 눌러 가며 코인·별·잠금·구매·저장을 확인한다.  node tests/play.js
+const { chromium } = require('playwright');
+const path = require('path');
+let fails = 0;
+const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + name + (c ? '' : '  ' + extra)); if (!c) fails++; };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('console', m => m.type() === 'error' && errs.push(m.text()));
+  page.on('pageerror', e => errs.push(e.message));
+  const url = process.env.APP_URL || 'file://' + path.join(__dirname, '..', 'index.html');
+  await page.goto(url); await page.evaluate(() => document.fonts.ready);
+  const S = () => page.evaluate(() => JSON.parse(JSON.stringify(State.s)));
+  const scr = () => page.evaluate(() => App.cur.name);
+  const fast = () => page.evaluate(() => { Quiz.delay = 30; });
+  // 지금 문제의 정답(또는 오답)을 누른다
+  const answer = (right = true) => page.evaluate(right => {
+    const p = __quiz.problem;
+    if (p.kind === 'choice') { const j = p.options.findIndex(o => right ? o.value === p.answer : o.value !== p.answer && !document.querySelector(`.opt[data-j="${p.options.indexOf(o)}"]`).disabled); document.querySelector(`.opt[data-j="${j}"]`).click(); }
+    else if (p.kind === 'collect') { document.querySelectorAll('#c-dst .citem').forEach(e => e.click()); [...document.querySelectorAll('#c-src .citem')].slice(0, right ? p.answer : p.answer + 1).forEach(e => e.click()); document.querySelector('[data-act="check"]').click(); }
+    else { String(right ? p.answer : p.answer + 1).split('').forEach(d => document.querySelector(`[data-act="pad"][data-d="${d}"]`).click()); document.querySelector('[data-act="pad-ok"]').click(); }
+  }, right);
+  const playRound = async (wrongAt = []) => { for (let i = 0; i < 5; i++) { for (let w = 0; w < (wrongAt[i] || 0); w++) { await answer(false); await page.waitForTimeout(40); } await answer(true); await page.waitForTimeout(90); } };
+
+  console.log('1. 처음 시작');
+  ok(await scr() === 'pick', '처음에는 공주 고르기 화면');
+  await page.click('[data-k="snowwhite"]');
+  let s = await S();
+  ok(await scr() === 'home' && s.princess === 'snowwhite' && s.coins === 30, '공주를 고르면 홈, 코인 30');
+  ok(s.looks.snowwhite.dress === 'd_snow0', '처음 옷을 입고 있음');
+
+  console.log('2. 지도와 잠금');
+  await page.click('[data-to="map"]'); await fast();
+  ok(await page.locator('.node.locked').count() === 19, '처음에는 첫 활동만 열림');
+  await page.locator('.node.locked').first().click();
+  ok(await scr() === 'map', '잠긴 활동은 시작되지 않음');
+
+  console.log('3. 문제 풀기: 한 번 틀리고 맞히기');
+  await page.locator('.node').first().click();
+  ok(await scr() === 'quiz', '문제 화면으로 이동');
+  await answer(false); await page.waitForTimeout(40);
+  ok((await page.textContent('#q-msg')).includes('다시'), '틀리면 다시 해 보라는 말');
+  ok((await S()).coins === 30, '틀려도 코인은 그대로');
+  await answer(false); await page.waitForTimeout(40);
+  ok(await page.locator('.opt.glow').count() === 1, '두 번 틀리면 정답 보기가 반짝임');
+  await answer(true); await page.waitForTimeout(90);
+  ok((await S()).coins === 31, '다시 맞히면 코인 1');
+  for (let i = 0; i < 4; i++) { await answer(true); await page.waitForTimeout(90); }
+  s = await S();
+  ok(await scr() === 'result', '5문제 뒤 결과 화면');
+  ok(s.stages.u1a1.stars === 2, '한 번에 4개 맞히면 별 2개', JSON.stringify(s.stages));
+  ok(s.coins === 30 + 1 + 12 + 6, '코인 = 1 + 3×4 + 별 보너스 6', 'coins=' + s.coins);
+  ok(s.daily.count === 5 && !s.daily.bonus, '오늘 푼 문제 5개');
+
+  console.log('4. 다음 활동(수만큼 담기)과 오늘의 약속');
+  await page.click('[data-act="next"]');
+  ok((await page.evaluate(() => __quiz.act)) === 'u1a2', '다음 활동으로 이어짐');
+  await answer(false); await page.waitForTimeout(40); await answer(false); await page.waitForTimeout(40);
+  ok(await page.locator('#c-count.on').count() === 1, '두 번 틀리면 바구니 개수 표시');
+  await answer(true); await page.waitForTimeout(90);
+  for (let i = 0; i < 4; i++) { await answer(true); await page.waitForTimeout(90); }
+  s = await S();
+  ok(s.daily.count === 10 && s.daily.bonus, '10문제를 풀면 오늘의 약속 달성');
+  ok(s.coins === 49 + 1 + 12 + 6 + 20, '약속 보너스 20 포함', 'coins=' + s.coins);
+  ok((await page.textContent('.res-coins')).includes('오늘의 약속'), '결과 화면에 약속 달성 표시');
+
+  console.log('5. 완벽한 판 = 별 3개, 별은 내려가지 않음');
+  await page.click('[data-act="again"]'); await playRound();
+  ok((await S()).stages.u1a2.stars === 3, '모두 한 번에 맞히면 별 3개');
+  await page.click('[data-act="again"]'); await playRound([1, 1, 1]);
+  s = await S();
+  ok(s.stages.u1a2.stars === 3 && s.stages.u1a2.plays === 3, '다시 해서 덜 맞혀도 별 3개 유지');
+
+  console.log('6. 수 쓰기(두 자리 수) 문제');
+  await page.evaluate(() => { State.s.openAll = true; Quiz.start('u5a2'); });
+  const before = (await S()).coins;
+  await answer(false); await page.waitForTimeout(40);
+  ok((await S()).coins === before, '틀린 수를 쓰면 코인 그대로');
+  await playRound();
+  ok(await scr() === 'result', '수 쓰기 판 완료');
+  await page.evaluate(() => { State.s.openAll = false; State.save(); });
+
+  console.log('7. 옷가게: 입어 보기, 사기, 모자랄 때, 잠긴 물건');
+  await page.evaluate(() => { State.s.coins = 100; State.save(); App.show('shop'); });
+  await page.click('[data-id="d_sky"]');
+  ok(await page.locator('[data-act="buy"]').count() === 1 && !(await S()).owned.d_sky, '누르면 입어 보기만 되고 아직 사지 않음');
+  await page.click('[data-act="buy"]');
+  s = await S();
+  ok(s.owned.d_sky && s.coins === 20 && s.looks.snowwhite.dress === 'd_sky', '사면 코인이 줄고 바로 입음', JSON.stringify([s.coins, s.looks.snowwhite.dress]));
+  await page.click('[data-id="d_cin1"]');
+  ok(await page.locator('[data-act="lack"]').count() === 1, '코인이 모자라면 살 수 없음');
+  await page.click('[data-act="lack"]');
+  ok((await S()).coins === 20 && !(await S()).owned.d_cin1, '모자랄 때 눌러도 그대로');
+  await page.click('[data-act="tab"][data-i="5"]'); await page.click('[data-id="p_wand"]');
+  ok(await page.locator('[data-act="buy"]').count() === 0 && await page.locator('.item.locked').count() === 1, '1단계를 끝내기 전에는 요술봉이 잠김');
+  await page.click('[data-act="tab"][data-i="0"]'); await page.click('[data-id="d_snow0"]');
+  ok((await S()).looks.snowwhite.dress === 'd_snow0', '가진 옷은 누르면 바로 갈아입음');
+  await page.click('[data-id="d_snow0"]');
+  ok((await S()).looks.snowwhite.dress === 'd_snow0', '옷은 벗을 수 없음(꼭 하나는 입음)');
+
+  console.log('8. 미용실과 옷장');
+  await page.evaluate(() => { State.s.coins = 100; State.save(); App.show('salon'); });
+  await page.click('[data-id="h_bob"]'); await page.click('[data-act="buy"]');
+  await page.click('[data-act="tab"][data-i="1"]'); await page.click('[data-id="b_side"]');
+  await page.click('[data-act="tab"][data-i="6"]'); await page.click('[data-id="t_star"]'); await page.click('[data-act="buy"]');
+  s = await S();
+  ok(s.looks.snowwhite.hair === 'h_bob' && s.looks.snowwhite.bangs === 'b_side' && s.looks.snowwhite.sticker === 't_star' && s.coins === 10, '머리 모양·앞머리·스티커 적용', JSON.stringify(s.looks.snowwhite));
+  await page.evaluate(() => App.show('closet'));
+  ok(await page.locator('.item').count() === 4, '옷장에는 가진 옷만 보임(처음 옷 3 + 산 옷 1)');
+  await page.click('[data-act="tab"][data-i="4"]'); await page.click('[data-id="t_star"]');
+  ok(!(await S()).looks.snowwhite.sticker, '장식·화장은 한 번 더 누르면 벗음');
+
+  console.log('9. 공주 바꾸기: 차림은 공주마다 따로');
+  await page.evaluate(() => App.show('pick')); await page.click('[data-k="rapunzel"]');
+  s = await S();
+  ok(s.princess === 'rapunzel' && s.looks.rapunzel.hair === 'h_longbraid' && s.looks.snowwhite.hair === 'h_bob', '라푼젤은 자기 머리, 백설공주 차림은 그대로');
+  ok(s.owned.d_sky && s.owned.h_bob, '산 물건은 함께 씀');
+
+  console.log('10. 껐다 켜도 그대로');
+  await page.reload(); await page.evaluate(() => document.fonts.ready);
+  const s2 = await S();
+  ok(await scr() === 'home' && s2.princess === 'rapunzel' && s2.coins === s.coins && s2.stages.u1a2.stars === 3 && s2.owned.h_bob, '코인·별·산 물건·공주가 저장됨');
+
+  console.log('11. 단계 잠금 해제와 부모님 설정');
+  await page.evaluate(() => { Quiz.delay = 30; ['u1a1', 'u1a2', 'u1a3', 'u1a4'].forEach(id => State.setStars(id, 1)); App.show('shop'); });
+  await page.click('[data-act="tab"][data-i="5"]');
+  ok(await page.locator('.item.locked').count() === 0, '1단계를 모두 끝내면 요술봉이 열림');
+  await page.evaluate(() => App.show('map'));
+  ok(await page.locator('[data-id="u2a1"]:not(.locked)').count() === 1 && await page.locator('[data-id="u2a2"].locked').count() === 1, '1단계를 끝내면 2단계 첫 활동만 새로 열림');
+  await page.evaluate(() => App.show('home')); await page.click('[data-act="parent"]');
+  const q = await page.textContent('.m-text'); const m = q.match(/(\d) × (\d)/); const ans = String(m[1] * m[2]);
+  await page.click('.keys [data-d="1"]'); await page.click('.keys [data-d="1"]');
+  ok(await page.locator('.set-row').count() === 0, '곱셈 답이 틀리면 설정이 열리지 않음');
+  for (const d of ans) await page.click(`.keys [data-d="${d}"]`);
+  ok(await page.locator('.set-row').count() === 4, '곱셈 답을 맞히면 부모님 설정이 열림');
+  const c0 = (await S()).coins; await page.click('[data-act="gift"]');
+  ok((await S()).coins === c0 + 50, '칭찬 코인 +50');
+  await page.click('[data-act="open"]'); await page.click('[data-act="x"]'); await page.click('[data-to="map"]');
+  ok(await page.locator('.node.locked').count() === 0, '모든 단계 열어 두기');
+
+  console.log('12. 20개 활동을 모두 끝까지');
+  const ids = await page.evaluate(() => Problems.ALL.map(x => x.act.id));
+  for (const id of ids) { await page.evaluate(i => Quiz.start(i), id); await playRound(); if (await scr() !== 'result') { ok(false, id + ' 판이 끝나지 않음'); break; } }
+  ok(Object.keys((await S()).stages).length === 20, '20개 활동 모두 기록됨');
+
+  console.log('12-1. 문제 생성기를 활동마다 400판씩 만들어 정답 점검');
+  const bad = await page.evaluate(() => {
+    const out = [], num = s => (s.match(/\d+/g) || []).map(Number);
+    for (const { act } of Problems.ALL) for (let r = 0; r < 400; r++) Problems.makeRound(act).forEach((p, i) => {
+      const where = act.id + '#' + i + ' "' + p.say + '" → ' + p.answer, n = num(p.say), fail = why => out.length < 12 && out.push(where + ' : ' + why);
+      if (/undefined|NaN|null/.test(p.say + (p.visual || '') + (p.hint || ''))) fail('글에 빈 값');
+      if (p.kind === 'choice') {
+        const vals = p.options.map(o => o.value);
+        if (new Set(vals).size !== vals.length) fail('보기가 겹침');
+        if (vals.filter(v => v === p.answer).length !== 1) fail('정답 보기가 하나가 아님');
+        if (p.options.length < 2) fail('보기 부족');
+      } else if (p.kind === 'collect') { if (!(p.answer >= 1 && p.answer < p.total && p.total <= 10)) fail('담기 개수'); }
+      else if (!(Number.isInteger(p.answer) && p.answer >= 0 && p.answer <= 99)) fail('수 쓰기 범위');
+      const A = p.answer;
+      if (act.id === 'u1a1' && (p.visual.match(/<svg/g) || []).length !== A) fail('그림 개수와 답이 다름');
+      if (act.id === 'u1a2' && n[0] !== A) fail('담을 수');
+      if (act.id === 'u1a4' && /1 큰 수/.test(p.say) && n[0] + 1 !== A) fail('1 큰 수');
+      if (act.id === 'u1a4' && /1 작은 수/.test(p.say) && n[0] - 1 !== A) fail('1 작은 수');
+      if (act.id === 'u1a4' && /더 큰 수/.test(p.say) && A !== Math.max(...p.options.map(o => o.value))) fail('더 큰 수');
+      if (act.id === 'u1a4' && /더 작은 수/.test(p.say) && A !== Math.min(...p.options.map(o => o.value))) fail('더 작은 수');
+      if (act.id === 'u2a1' || act.id === 'u2a2') { const O = MathArt.OBJECTS, name = p.say.split(/[과와은는] /)[0], key = Object.keys(O).find(k => O[k].name === name); if (!key) fail('물건 이름'); else if ((act.id === 'u2a1' ? O[A].cls : A) !== O[key].cls) fail('모양 종류'); }
+      if (act.id === 'u3a1' && n[0] + n[1] !== A) fail('모으기');
+      if (act.id === 'u3a2' && n[0] - n[1] !== A) fail('가르기');
+      if (act.id === 'u3a3' && (n[0] + n[1] !== A || A > 9)) fail('덧셈');
+      if (act.id === 'u3a4' && (n[0] - n[1] !== A || A < 0)) fail('뺄셈');
+      if (act.id === 'u5a1' && /가를/.test(p.say) && 10 - n[1] !== A) fail('10 가르기');
+      if (act.id === 'u5a1' && /모두 몇/.test(p.say) && (p.visual.match(/<circle/g) || []).length / 2 !== A) fail('십몇 그림');
+      if (act.id === 'u5a2' && /모두 몇/.test(p.say) && ((n[1] || 0) * 10 + (n[2] || 0) !== A || A > 50)) fail('묶음과 낱개');
+      if (act.id === 'u5a2' && /묶음 몇 개/.test(p.say) && (A * 10 + n[2] !== n[0])) fail('묶음 수');
+      if (act.id === 'u5a3' && /1 큰 수/.test(p.say) && n[0] + 1 !== A) fail('1 큰 수(50)');
+      if (act.id === 'u5a3' && /1 작은 수/.test(p.say) && n[0] - 1 !== A) fail('1 작은 수(50)');
+      if (act.id === 'u5a3' && /사이/.test(p.say) && (n[0] + 1 !== A || n[1] - 1 !== A)) fail('사이의 수');
+      if (act.id === 'u5a3' && A > 50) fail('50 넘음');
+      if (/^u4|u5a4/.test(act.id)) { const vals = p.options.map(o => o.value), want = /(더|가장) (긴|높은|큰|넓은|많이)/.test(p.say) ? Math.max(...vals) : Math.min(...vals); if (act.id !== 'u4a3' && A !== want) fail('비교 답'); }
+    });
+    return out;
+  });
+  ok(bad.length === 0, '문제 4만 개: 글·보기·정답이 모두 맞음', '\n    ' + bad.join('\n    '));
+
+  console.log('13. 처음부터 다시');
+  await page.evaluate(() => App.show('home')); await page.click('[data-act="parent"]');
+  const m2 = (await page.textContent('.m-text')).match(/(\d) × (\d)/);
+  for (const d of String(m2[1] * m2[2])) await page.click(`.keys [data-d="${d}"]`);
+  await page.click('[data-act="reset"]'); await page.click('[data-act="m-yes"]');
+  s = await S();
+  ok(await scr() === 'pick' && s.coins === 30 && !s.princess && !Object.keys(s.owned).length, '모두 지우면 처음 상태');
+
+  ok(errs.length === 0, '콘솔 오류 없음', errs.join(' | '));
+  console.log(fails ? `\n실패 ${fails}건` : '\n모두 통과');
+  await browser.close(); process.exit(fails ? 1 : 0);
+})();

@@ -3,8 +3,8 @@
   const PRINCESSES = {
     cinderella: {
       name: '신데렐라', skin: '#ffe2cf', eyes: '#7d9a4a', gem: '#7fd6ff',
-      // 한쪽으로 넘긴 앞머리 + 리본으로 묶어 어깨 앞으로 늘어뜨린 밤색 옆 묶음
-      hair: { style: 'sidepony', bangs: 'sweep', sides: 'wisp', color: '#a8683f', tie: '#fff3c4' },
+      // 한쪽으로 넘긴 앞머리 + 리본으로 묶어 어깨 앞으로 늘어뜨린 밤색 옆 묶음 (옆머리 없음)
+      hair: { style: 'sidepony', bangs: 'sweep', sides: 'none', color: '#a8683f', tie: '#fff3c4' },
       makeup: { lips: '#f0879b' },
       outfits: [
         { label: '재투성이 앞치마 옷', note: '처음 옷', price: 0, dress: { type: 'aline', main: '#b49a86', sub: '#8a6f5c', accent: '#8a6f5c', apron: '#f4ecdf', patch: '#d9a05b' }, shoes: { type: 'flat', color: '#8a6f5c' }, acc: [] },
@@ -14,8 +14,8 @@
     },
     snowwhite: {
       name: '백설공주', skin: '#fff3ee', eyes: '#5b4a8a', gem: '#e23b4e', face: { bow: true },
-      // 일자 앞머리 + 턱선에서 일자로 자른 옆머리 + 길게 내린 검은 생머리
-      hair: { style: 'long', bangs: 'full', sides: 'hime', color: '#2a2433' },
+      // 일자 앞머리 + 길게 내린 검은 생머리 (옆머리 없음)
+      hair: { style: 'long', bangs: 'full', sides: 'none', color: '#2a2433' },
       makeup: { lips: '#d9263f', blush: '#ff9db0' },
       outfits: [
         { label: '숲속 나들이 옷', note: '처음 옷', price: 0, dress: { type: 'aline', main: '#5f9e73', sub: '#3f7a55', accent: '#e8c15a', apron: '#ffffff', motif: 'apple' }, shoes: { type: 'boots', color: '#8a5a3c' }, acc: [] },
