@@ -78,16 +78,25 @@
     const pts = [];
     segs.forEach((P, k) => { for (let i = 0; i < counts[k]; i++) pts.push(cubic(P, i / counts[k])); });
     pts.push(cubic(segs[segs.length - 1], 1));
-    const dk = shade(c, -0.32); let s = '';
-    const n = pts.length, last = pts[n - 1], prev = pts[n - 2], ang = Math.atan2(last[1] - prev[1], last[0] - prev[0]) * 180 / Math.PI;
-    s += `<g transform="translate(${f1(last[0])},${f1(last[1])}) rotate(${f1(ang)})"><path d="M-4,-${r1}Q22,-${r1 + 4} 34,0Q22,${r1 + 4} -4,${r1}Z" fill="${c}" ${st(dk, 1.6)}/></g>`;
+    const dk = shade(c, -0.32), lt = shade(c, 0.18), n = pts.length; let s = '';
+    const tan = i => { const q = pts[Math.min(i + 1, n - 1)], o = pts[Math.max(i - 1, 0)], l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1; return [(q[0] - o[0]) / l, (q[1] - o[1]) / l]; };
+    const last = pts[n - 1], tl = tan(n - 1), ang = Math.atan2(tl[1], tl[0]) * 180 / Math.PI;
+    s += `<g transform="translate(${f1(last[0])},${f1(last[1])}) rotate(${f1(ang)})"><path d="M-2,-${r1 * .8}Q24,-${r1 + 5} 38,0Q24,${r1 + 5} -2,${r1 * .8}Z" fill="${c}" ${st(dk, 1.5)}/><path d="M4,0Q18,-3 30,0" fill="none" stroke="${lt}" stroke-width="1.6" stroke-linecap="round"/></g>`;
     for (let i = n - 1; i >= 0; i--) {
-      const p = pts[i], q = pts[Math.min(i + 1, n - 1)], o = pts[Math.max(i - 1, 0)];
-      const a = Math.atan2(q[1] - o[1], q[0] - o[0]) * 180 / Math.PI, r = r0 + (r1 - r0) * i / (n - 1);
-      s += `<ellipse cx="${f1(p[0])}" cy="${f1(p[1])}" rx="${f1(r * 1.02)}" ry="${f1(r * .78)}" transform="rotate(${f1(a + (i % 2 ? 38 : -38))} ${f1(p[0])} ${f1(p[1])})" fill="${i % 2 ? c : shade(c, 0.16)}" ${st(dk, 1.6)}/>`;
+      const p = pts[i], t = tan(i), r = r0 + (r1 - r0) * i / (n - 1), nx = -t[1], ny = t[0];
+      [1, -1].forEach((sd, k) => {
+        const side = (i % 2 ? sd : -sd), cx = p[0] + nx * side * r * .42, cy = p[1] + ny * side * r * .42;
+        const vx = -t[0] * .62 + nx * side * .78, vy = -t[1] * .62 + ny * side * .78, rot = Math.atan2(vy, vx) * 180 / Math.PI;
+        s += `<ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(r * .86)}" ry="${f1(r * .5)}" transform="rotate(${f1(rot)} ${f1(cx)} ${f1(cy)})" fill="${k ? c : lt}" ${st(dk, 1.4)}/>`;
+      });
     }
-    if (tie) s += bow(last[0], last[1], r1 * .9, tie, ang + 90);
+    if (tie) s += bow(last[0], last[1], r1 * .95, tie, ang + 90);
     return s;
+  }
+  // 치마·머리의 입체감(가운데 밝고 양옆 어둡게)
+  function vol(d) {
+    const id = 'v' + (uid++);
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".17"/><stop offset=".3" stop-color="#fff" stop-opacity=".2"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs><path d="${d}" fill="url(#${id})"/>`;
   }
 
   /* ---------- 머리 ---------- */
@@ -112,9 +121,9 @@
   function hairMid(h) {
     const c = h.color, dk = shade(c, -0.32), tie = h.tie || '#ff7fa8';
     if (h.style === 'longbraid')
-      return braidAlong([[[206, 118], [240, 230], [226, 400], [258, 506]], [[258, 506], [262, 566], [150, 574], [84, 556]]], [17, 9], 15, 10, c, tie) + (h.deco ? [[226, 200], [232, 290], [240, 380], [252, 470]].map((p, i) => motif(h.deco, p[0], p[1], 6, i % 2 ? '#fff' : undefined)).join('') : '');
+      return braidAlong([[[202, 120], [238, 230], [224, 400], [256, 506]], [[256, 506], [262, 566], [150, 576], [80, 556]]], [25, 12], 15, 10, c, tie) + (h.deco ? [[226, 200], [232, 290], [240, 380], [252, 470]].map((p, i) => motif(h.deco, p[0], p[1], 6, i % 2 ? '#fff' : undefined)).join('') : '');
     if (h.style === 'twinbraid') {
-      const b = braidAlong([[[118, 120], [108, 170], [112, 230], [106, 296]]], [10], 11, 8, c, tie);
+      const b = braidAlong([[[121, 122], [108, 170], [112, 230], [106, 296]]], [14], 11, 8, c, tie);
       return b + mirror(b);
     }
     if (h.style === 'sidepony') {
@@ -136,24 +145,32 @@
   }
 
   /* ---------- 얼굴 ---------- */
-  function eye(cx, cy, color, dir) {
+  function eye(cx, cy, color, dir, shape) {
     const g = grad(shade(color, -0.5), shade(color, 0.35));
-    return g.def + `<ellipse cx="${cx}" cy="${cy}" rx="8" ry="10.5" fill="#fff"/>` +
-      `<ellipse cx="${cx}" cy="${cy + .5}" rx="7" ry="9.5" fill="${g.id}" stroke="#3b2a35" stroke-width="1.1"/>` +
-      `<ellipse cx="${cx}" cy="${cy + 1}" rx="3.2" ry="4.8" fill="#241722" opacity=".75"/>` +
-      `<circle cx="${cx - 2.6}" cy="${cy - 4.2}" r="3" fill="#fff"/><circle cx="${cx + 2.8}" cy="${cy + 5}" r="1.5" fill="#fff" opacity=".9"/>` +
-      `<path d="M${cx - 9.5},${cy - 5}Q${cx},${cy - 15} ${cx + 9.5},${cy - 5}" fill="none" stroke="#3b2a35" stroke-width="2.6" stroke-linecap="round"/>` +
-      `<path d="M${cx + dir * 8.5},${cy - 7}l${dir * 5},-3.5M${cx + dir * 9.5},${cy - 3.5}l${dir * 5},-1" fill="none" stroke="#3b2a35" stroke-width="1.5" stroke-linecap="round"/>`;
+    const ry = shape === 'almond' ? 8.3 : 9.6, rx = shape === 'almond' ? 7.6 : 7;
+    const oy = shape === 'almond' ? -9 : shape === 'soft' ? -2.5 : -5, iy = shape === 'almond' ? -3 : shape === 'soft' ? -6.5 : -5;
+    const ox = cx + dir * 10, ix = cx - dir * 9.5;
+    return g.def + `<ellipse cx="${cx}" cy="${cy}" rx="${rx + 1}" ry="${ry + 1}" fill="#fff"/>` +
+      `<ellipse cx="${cx}" cy="${cy + .5}" rx="${rx}" ry="${ry}" fill="${g.id}" stroke="#3b2a35" stroke-width="1.1"/>` +
+      `<ellipse cx="${cx}" cy="${cy + 1}" rx="3.2" ry="${ry * .5}" fill="#241722" opacity=".75"/>` +
+      `<circle cx="${cx - 2.6}" cy="${cy - ry * .44}" r="3" fill="#fff"/><circle cx="${cx + 2.8}" cy="${cy + ry * .52}" r="1.5" fill="#fff" opacity=".9"/>` +
+      `<path d="M${ix},${cy + iy}Q${cx},${cy - ry - 5.5} ${ox},${cy + oy}" fill="none" stroke="#3b2a35" stroke-width="2.7" stroke-linecap="round"/>` +
+      `<path d="M${ox - dir},${cy + oy}l${dir * 5.5},${shape === 'soft' ? 0 : -3.5}M${ox - dir * 1.5},${cy + oy + 3.2}l${dir * 5},${shape === 'soft' ? 1.5 : -.5}" fill="none" stroke="#3b2a35" stroke-width="1.5" stroke-linecap="round"/>`;
   }
   function face(cfg) {
-    const mk = cfg.makeup || {}, lips = mk.lips || shade(cfg.skin, -0.3), blush = mk.blush || '#ff9db0';
+    const mk = cfg.makeup || {}, lips = mk.lips || shade(cfg.skin, -0.3), blush = mk.blush || '#ff9db0', fc = cfg.face || {}, ld = shade(lips, -0.3);
     let s = '';
     if (mk.shadow) s += `<ellipse cx="142" cy="83" rx="11" ry="6" fill="${mk.shadow}" opacity=".55"/><ellipse cx="178" cy="83" rx="11" ry="6" fill="${mk.shadow}" opacity=".55"/>`;
-    s += eye(142, 95, cfg.eyes, -1) + eye(178, 95, cfg.eyes, 1);
-    s += `<path d="M132,77Q142,72 151,76M169,76Q178,72 188,77" fill="none" stroke="${shade(cfg.hair.color, -0.25)}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`;
+    s += eye(142, 95, cfg.eyes, -1, fc.eye) + eye(178, 95, cfg.eyes, 1, fc.eye);
+    const bc = shade(cfg.hair.color, -0.25);
+    s += fc.eye === 'almond' ? `<path d="M133,79Q143,73 152,76M168,76Q177,73 187,79" fill="none" stroke="${bc}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`
+      : fc.eye === 'soft' ? `<path d="M132,75Q142,72 151,77M169,77Q178,72 188,75" fill="none" stroke="${bc}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`
+        : `<path d="M132,77Q142,71 151,75M169,75Q178,71 188,77" fill="none" stroke="${bc}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`;
     s += `<ellipse cx="129" cy="111" rx="9" ry="5" fill="${blush}" opacity=".5"/><ellipse cx="191" cy="111" rx="9" ry="5" fill="${blush}" opacity=".5"/>`;
     s += `<path d="M158,107Q160,109 162,107" fill="none" stroke="${shade(cfg.skin, -0.3)}" stroke-width="1.4" stroke-linecap="round"/>`;
-    s += `<path d="M153,117Q160,125 167,117Q160,120 153,117Z" fill="${lips}" stroke="${shade(lips, -0.3)}" stroke-width="1.3" stroke-linejoin="round"/>`;
+    if (fc.mouth === 'open') s += `<path d="M152,116Q160,130 168,116Z" fill="#b83a55" stroke="${ld}" stroke-width="1.3" stroke-linejoin="round"/><path d="M154.5,117.2L165.5,117.2Q160,120.5 154.5,117.2Z" fill="#fff"/><path d="M156.5,123.2Q160,120.6 163.5,123.2Q160,127.4 156.5,123.2Z" fill="#ff8fa3"/>`;
+    else if (fc.mouth === 'small') s += `<path d="M155,117Q157.5,114.5 160,116.6Q162.5,114.5 165,117Q160,124.5 155,117Z" fill="${lips}" stroke="${ld}" stroke-width="1.2" stroke-linejoin="round"/>`;
+    else s += `<path d="M153,117Q160,125 167,117Q160,120 153,117Z" fill="${lips}" stroke="${ld}" stroke-width="1.3" stroke-linejoin="round"/>`;
     return s;
   }
   function head(cfg) {
@@ -164,16 +181,23 @@
   }
 
   /* ---------- 몸 ---------- */
-  const ARM = 'M132,165C120,190 119,212 113,262';
-  function body(cfg) {
+  const POSES = { down: [[132, 166], [121, 214], [113, 262]], skirt: [[132, 166], [113, 208], [93, 246]], up: [[132, 166], [107, 203], [90, 152]], chest: [[132, 166], [118, 212], [146, 196]] };
+  const lerp = (A, B, t) => [f1(A[0] + (B[0] - A[0]) * t), f1(A[1] + (B[1] - A[1]) * t)];
+  function armGeo(pose) {
+    const [S, E, W] = POSES[pose] || POSES.down, a = Math.atan2(W[1] - E[1], W[0] - E[0]);
+    return { S, E, W, a, H: [W[0] + 6 * Math.cos(a), W[1] + 6 * Math.sin(a)], d: `M${S}L${E}L${W}` };
+  }
+  const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const hand = (g, fill, dk) => `<ellipse cx="${f1(g.H[0])}" cy="${f1(g.H[1])}" rx="8.6" ry="7" transform="rotate(${f1(g.a * 180 / Math.PI)} ${f1(g.H[0])} ${f1(g.H[1])})" fill="${fill}" ${st(dk, 1.8)}/>`;
+  function body(cfg, gL, gR) {
     const k = cfg.skin, dk = shade(k, -0.3);
     const leg = (x1, x2) => `<path d="M${x1},256L${x2},528" stroke="${dk}" stroke-width="16.5" stroke-linecap="round"/><path d="M${x1},256L${x2},528" stroke="${k}" stroke-width="13" stroke-linecap="round"/>`;
     const legs = leg(150, 148) + leg(170, 172);
     const torso = `<path d="M152,126L152,154Q160,158 168,154L168,126Z" fill="${k}" ${st(dk, 1.8)}/>` +
       `<path d="M130,157Q160,150 190,157C192,182 184,206 180,226L184,262Q160,268 136,262L140,226C136,206 128,182 130,157Z" fill="${k}" ${st(dk, 1.8)}/>`;
     const slip = `<path d="M134,166Q147,174 160,168Q173,174 186,166C188,186 183,208 180,226L190,300Q160,310 130,300L140,226C137,208 132,186 134,166Z" fill="#fff" ${st('#d9c3cf', 1.4)}/>`;
-    const arm = `<path d="${ARM}" fill="none" stroke="${dk}" stroke-width="15" stroke-linecap="round"/><path d="${ARM}" fill="none" stroke="${k}" stroke-width="11.5" stroke-linecap="round"/><ellipse cx="112" cy="268" rx="7" ry="8.5" fill="${k}" ${st(dk, 1.8)}/>`;
-    return { legs, torso: torso + slip, arms: arm + mirror(arm) };
+    const arm = g => line(g.d, dk, 15) + line(g.d, k, 11.5) + hand(g, k, dk);
+    return { legs, torso: torso + slip, arms: arm(gL) + mirror(arm(gR)) };
   }
   function shoes(sh) {
     if (!sh) return '';
@@ -190,7 +214,7 @@
 
   /* ---------- 드레스 ---------- */
   const BOD = 'M131,159Q146,170 160,163Q174,170 189,159C191,184 184,208 180,227Q160,233 140,227C136,208 129,184 131,159Z';
-  function dress(d) {
+  function dress(d, gL, gR) {
     if (!d) return { under: '', over: '' };
     const m = d.main, sub = d.sub || shade(m, 0.6), ac = d.accent || '#ffd84d', dk = shade(m, -0.35), S = st(dk), acd = shade(ac, -0.3), mo = d.motif || 'star';
     let under = '', over = '';
@@ -198,7 +222,8 @@
       case 'simple': { // 수수한 평상복 (+앞치마, 기운 자국)
         const g = grad(m, shade(m, -0.12));
         under = g.def + `<path d="M140,225C118,282 100,360 90,430Q160,450 230,430C220,360 202,282 180,225Z" fill="${g.id}" ${S}/>` +
-          `<path d="M94,412Q160,432 226,412L230,430Q160,450 90,430Z" fill="${shade(m, -0.18)}" ${S}/>`;
+          `<path d="M94,412Q160,432 226,412L230,430Q160,450 90,430Z" fill="${shade(m, -0.18)}" ${S}/>` + vol('M140,225C118,282 100,360 90,430Q160,450 230,430C220,360 202,282 180,225Z') +
+          `<path d="M124,300Q112,360 104,424M196,300Q208,360 216,424M160,250L160,436" fill="none" stroke="${dk}" stroke-width="1.3" opacity=".25"/>`;
         if (d.apron) under += `<path d="M146,232C140,300 135,356 132,410Q160,420 188,410C185,356 180,300 174,232Z" fill="${sub}" ${st(shade(sub, -0.25), 1.6)}/><path d="M166,330h16v18q-8,5 -16,0Z" fill="${shade(sub, -0.06)}" ${st(shade(sub, -0.3), 1.2)}/>`;
         if (d.patch) under += `<rect x="108" y="356" width="18" height="16" rx="2" transform="rotate(-10 117 364)" fill="${d.patch}" stroke="${shade(d.patch, -0.4)}" stroke-width="1.4" stroke-dasharray="3 2.4"/><rect x="198" y="300" width="14" height="14" rx="2" transform="rotate(14 205 307)" fill="${shade(d.patch, 0.3)}" stroke="${shade(d.patch, -0.4)}" stroke-width="1.4" stroke-dasharray="3 2.4"/>`;
         else under += [[112, 384], [136, 398], [184, 398], [208, 384]].map(p => motif(mo, p[0], p[1], 6)).join('');
@@ -218,14 +243,14 @@
           `<path d="M72,514Q104,528 128,533M192,533Q216,528 248,514" fill="none" stroke="${ac}" stroke-width="5" stroke-linecap="round"/>` +
           `<path d="M76,498Q104,512 130,517M190,517Q216,512 244,498" fill="none" stroke="${ac}" stroke-width="1.8" stroke-dasharray="1 6" stroke-linecap="round"/>` +
           `<path d="M118,330Q104,420 92,500M202,330Q216,420 228,500" fill="none" stroke="${dk}" stroke-width="1.3" opacity=".28"/>` +
-          `<path d="${BOD}" fill="${m}" ${S}/><path d="M146,166L174,166L164,226L156,226Z" fill="${sub}" ${st(acd, 1.3)}/>` +
+          vol('M140,225C110,300 78,440 66,540Q160,566 254,540C242,440 210,300 180,225Z') + `<path d="${BOD}" fill="${m}" ${S}/><path d="M146,166L174,166L164,226L156,226Z" fill="${sub}" ${st(acd, 1.3)}/>` +
           `<circle cx="160" cy="180" r="2.4" fill="${ac}"/><circle cx="160" cy="194" r="2.4" fill="${ac}"/><circle cx="160" cy="208" r="2.4" fill="${ac}"/>` +
           `<path d="M131,159Q146,170 160,163Q174,170 189,159" fill="none" stroke="${ac}" stroke-width="3.4" stroke-linecap="round"/>` +
           `<path d="M139,221Q160,240 181,221L181,230Q160,250 139,230Z" fill="${ac}" ${st(acd, 1.4)}/>` + motif(mo === 'snow' ? 'star' : mo, 160, 238, 5, '#fff');
-        const sl = `<path d="M124,158C111,172 108,202 110,222L127,225C128,206 134,188 140,172Z" fill="${m}" ${S}/>` +
-          `<path d="M109,208C98,228 96,244 99,256Q113,264 128,255C126,240 128,226 129,213Z" fill="${sub}" ${st(shade(sub, -0.3), 1.6)}/><path d="M100,248Q113,256 127,248" fill="none" stroke="${ac}" stroke-width="2.2" stroke-linecap="round"/>` +
+const sleeve = g => line(`M${g.S}L${g.E}L${lerp(g.E, g.W, .7)}`, dk, 18.5) + line(`M${g.S}L${g.E}L${lerp(g.E, g.W, .7)}`, m, 15) +
+          line(`M${lerp(g.E, g.W, .42)}L${lerp(g.E, g.W, .9)}`, shade(sub, -0.3), 25) + line(`M${lerp(g.E, g.W, .42)}L${lerp(g.E, g.W, .9)}`, sub, 21.5) + line(`M${lerp(g.E, g.W, .9)}L${lerp(g.E, g.W, .91)}`, ac, 21.5) + line(`M${lerp(g.E, g.W, .8)}L${lerp(g.E, g.W, .89)}`, sub, 22) +
           `<ellipse cx="126" cy="168" rx="13" ry="11" fill="${shade(m, 0.18)}" ${S}/><path d="M115,172Q126,180 138,173" fill="none" stroke="${ac}" stroke-width="2.4" stroke-linecap="round"/>`;
-        over = sl + mirror(sl);
+        over = sleeve(gL) + mirror(sleeve(gR));
         break;
       }
       case 'gala': { // 무도회 드레스
@@ -243,8 +268,8 @@
           dots([92, 540], [98, 420], [142, 318], 9, 2.6, '#fff') +
           `<path d="M112,300Q78,400 60,530M128,290Q104,400 82,548" fill="none" stroke="${dk}" stroke-width="1.2" opacity=".28"/>` +
           `<path d="M34,512Q64,528 94,533" fill="none" stroke="${ac}" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>` +
-          [[58, 486], [84, 500], [70, 430], [98, 392], [50, 452], [112, 338]].map((p, i) => i < 2 ? motif(mo, p[0], p[1], 7, d.motifColor) : sparkle(p[0], p[1], 4 + (i % 2) * 2, '#fff', .9)).join('');
-        under += panel + mirror(panel);
+          [[58, 486], [84, 500], [70, 430], [98, 392], [50, 452], [112, 338], [66, 396], [90, 452], [104, 430], [120, 372], [44, 498], [78, 468], [96, 350], [124, 310], [108, 492]].map((p, i) => i < 2 ? motif(mo, p[0], p[1], 7, d.motifColor) : i < 6 ? sparkle(p[0], p[1], 4 + (i % 2) * 2, '#fff', .9) : `<circle cx="${p[0]}" cy="${p[1]}" r="1.7" fill="#fff" opacity=".85"/>`).join('');
+        under += panel + mirror(panel) + vol('M140,225C84,252 40,420 26,538Q160,574 294,538C280,420 236,252 180,225Z');
         under += motif('heart', 160, 262, 0, ac) + `<circle cx="160" cy="250" r="6" fill="${ac}" ${st(acd, 1.3)}/><circle cx="158.4" cy="248.4" r="2" fill="#fff" opacity=".8"/>`;
         under += `<path d="${BOD}" fill="${gO.id}" ${S}/>` +
           `<path d="M150,167Q160,162 170,167L165,227L155,227Z" fill="${shade(sub, 0.3)}" ${st(acd, 1.2)}/>` + dots([160, 176], [160, 196], [160, 216], 4, 2.1, ac) +
@@ -252,7 +277,7 @@
           `<path d="M139,221Q160,242 181,221L181,229Q160,251 139,229Z" fill="${ac}" ${st(acd, 1.4)}/>`;
         const sl = `<ellipse cx="124" cy="170" rx="16" ry="13" fill="${shade(m, 0.22)}" ${S}/>` + scallops([112, 180], [124, 188], [137, 180], 4, 3.4, '#fff', shade(sub, -0.25)) + `<path d="M114,165Q124,158 134,165" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>`;
         over = sl + mirror(sl);
-        if (d.gloves) { const gl = `<path d="M118.6,216C117,236 115,250 113,262" fill="none" stroke="${shade(d.gloves, -0.2)}" stroke-width="14.6" stroke-linecap="round"/><path d="M118.6,216C117,236 115,250 113,262" fill="none" stroke="${d.gloves}" stroke-width="12" stroke-linecap="round"/><ellipse cx="112" cy="268" rx="7.2" ry="8.7" fill="${d.gloves}" ${st(shade(d.gloves, -0.2), 1.5)}/>`; over = gl + mirror(gl) + over; }
+if (d.gloves) { const gl = g => line(`M${lerp(g.E, g.W, .1)}L${g.W}`, shade(d.gloves, -0.2), 14.8) + line(`M${lerp(g.E, g.W, .1)}L${g.W}`, d.gloves, 12.2) + hand(g, d.gloves, shade(d.gloves, -0.2)); over = gl(gL) + mirror(gl(gR)) + over; }
         break;
       }
     }
@@ -285,10 +310,11 @@
   }
 
   /* ---------- 조립 ---------- */
+  const HEAD = s => `<g transform="translate(160,137) scale(.9) translate(-160,-137)">${s}</g>`;
   function inner(cfg) {
-    const acc = cfg.acc || [], b = body(cfg), d = dress(cfg.dress);
-    return hairBack(cfg.hair) + accBack(acc, cfg) + b.legs + shoes(cfg.shoes) + b.torso + d.under + b.arms + d.over +
-      accNeck(acc, cfg) + hairMid(cfg.hair) + head(cfg) + face(cfg) + hairFront(cfg.hair) + accHead(acc, cfg);
+    const acc = cfg.acc || [], pose = cfg.pose || [], gL = armGeo(pose[0]), gR = armGeo(pose[1]), b = body(cfg, gL, gR), d = dress(cfg.dress, gL, gR);
+    return HEAD(hairBack(cfg.hair)) + accBack(acc, cfg) + b.legs + shoes(cfg.shoes) + b.torso + d.under + b.arms + d.over +
+      accNeck(acc, cfg) + hairMid(cfg.hair) + HEAD(head(cfg) + face(cfg) + hairFront(cfg.hair) + accHead(acc, cfg));
   }
   function draw(cfg, opt = {}) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opt.viewBox || '0 0 320 580'}" ${opt.attrs || ''}>${opt.shadow === false ? '' : '<ellipse cx="160" cy="548" rx="92" ry="10" fill="#000" opacity=".1"/>'}${inner(cfg)}</svg>`;
