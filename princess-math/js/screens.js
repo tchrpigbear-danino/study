@@ -36,7 +36,7 @@
 
   /* ---------- 수학 지도: 왼쪽에서 학기와 단계를 고르고, 오른쪽에서 활동 8개를 고른다 ---------- */
   // 열림: 맨 처음 활동, 이미 별을 받은 활동, 바로 앞 활동에서 별을 받은 활동
-  const isOpen = idx => idx === 0 || St.s.openAll || St.stars(Pr.ALL[idx].act.id) > 0 || St.stars(Pr.ALL[idx - 1].act.id) > 0;
+  const isOpen = idx => (Pr.ALL[idx].ui === 0 && Pr.ALL[idx].ai === 0) || St.s.openAll || St.stars(Pr.ALL[idx].act.id) > 0 || St.stars(Pr.ALL[idx - 1].act.id) > 0;
   const MAP = { si: -1, ui: 0 }; // 지금 보고 있는 학기와 단계
   A.screens.map = {
     render() {
@@ -44,9 +44,9 @@
       if (MAP.si < 0 || !Pr.SEMS[MAP.si] || !Pr.SEMS[MAP.si].units[MAP.ui]) { MAP.si = nx.si; MAP.ui = nx.ui; }
       const sem = Pr.SEMS[MAP.si], unit = sem.units[MAP.ui], left = St.s.review.length, got = u => u.acts.reduce((s, a) => s + St.stars(a.id), 0);
       const base = Pr.ALL.findIndex(x => x.unit === unit);
-      return top(`수학 모험 <small>${sem.name}</small>`, 'home', `<button class="btn again${left ? '' : ' none'}" data-act="review">틀린 문제 다시 풀기<i>${left}</i></button>`) +
+      const tabs = Pr.SEMS.length > 1 ? `<span class="sems">${Pr.SEMS.map((s, i) => `<button class="sem${i === MAP.si ? ' on' : ''}" data-act="sem" data-i="${i}">${s.name}</button>`).join('')}</span>` : `<small>${sem.name}</small>`;
+      return top(`수학 모험${tabs}`, 'home', `<button class="btn again${left ? '' : ' none'}" data-act="review">${Pr.SEMS.length > 2 ? '다시 풀기' : '틀린 문제 다시 풀기'}<i>${left}</i></button>`) +
         `<div class="map"><div class="side">` +
-        (Pr.SEMS.length > 1 ? `<div class="sems">${Pr.SEMS.map((s, i) => `<button class="sem${i === MAP.si ? ' on' : ''}" data-act="sem" data-i="${i}">${s.name}</button>`).join('')}</div>` : '') +
         sem.units.map((u, ui) => `<button class="ubtn${ui === MAP.ui ? ' on' : ''}" data-act="unit" data-i="${ui}" style="--c:${u.color}"><i>${ui + 1}</i><span><b>${u.name}</b><em>${A.ICON.star(20)} ${got(u)} / ${u.acts.length * 3}</em></span></button>`).join('') +
         `</div><div class="acts" style="--c:${unit.color}">` +
         unit.acts.map((a, ai) => {

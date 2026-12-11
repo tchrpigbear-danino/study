@@ -36,6 +36,14 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   ok(await page.locator('.node').count() === 8 && await page.locator('.node.locked').count() === 7 && await page.locator('.ubtn').count() === 5, '단계 5개, 활동 8개, 처음에는 첫 활동만 열림');
   await page.locator('.node.locked').first().click();
   ok(await scr() === 'map', '잠긴 활동은 시작되지 않음');
+  ok(await page.locator('.sem').count() === 4 && (await page.textContent('.sem.on')).includes('1학년 1학기'), '학기 탭 4개, 처음에는 1학년 1학기');
+  await page.click('.sem[data-i="2"]');
+  ok(await page.locator('.ubtn').count() === 6 && await page.locator('.node').count() === 8 && await page.locator('.node.locked').count() === 7 && await page.locator('[data-id="c1a1"]:not(.locked)').count() === 1, '2학년 1학기: 단계 6개, 첫 활동은 처음부터 열려 있음');
+  await page.click('.ubtn[data-i="5"]');
+  ok(await page.locator('.node.locked').count() === 8 && (await page.textContent('.ubtn.on')).includes('곱셈'), '뒤 단계는 앞 활동을 끝내야 열림');
+  await page.click('.sem[data-i="3"]');
+  ok(await page.locator('[data-id="d1a1"]:not(.locked)').count() === 1 && (await page.textContent('.ubtn.on')).includes('네 자리 수'), '2학년 2학기 첫 활동도 열려 있음');
+  await page.click('.sem[data-i="0"]');
 
   console.log('3. 문제 풀기: 한 번 틀리고 맞히기');
   await page.locator('.node').first().click();
@@ -152,6 +160,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   const ids = await page.evaluate(() => Problems.ALL.map(x => x.act.id));
   for (const id of ids) { await page.evaluate(i => Quiz.start(i), id); await playRound(); if (await scr() !== 'result') { ok(false, id + ' 판이 끝나지 않음'); break; } }
   ok(Object.keys((await S()).stages).length === ids.length && ids.length % 8 === 0, ids.length + '개 활동 모두 기록됨');
+  ok(ids.length === 184 && await page.evaluate(() => Problems.SEMS.map(x => x.units.length).join()) === '5,6,6,6' && await page.evaluate(() => Problems.UNITS.every(u => u.acts.length === 8)), '네 학기 23단계, 단계마다 활동 8개');
 
   console.log('12-1. 문제 생성기를 활동마다 200판씩 만들어 정답 점검');
   const bad = await page.evaluate(() => {
@@ -170,7 +179,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
         if (vals.filter(v => v === p.answer).length !== 1) fail('정답 보기가 하나가 아님');
         if (p.options.length < 2) fail('보기 부족');
       } else if (p.kind === 'collect') { if (!(p.answer >= 1 && p.answer < p.total && p.total <= 10)) fail('담기 개수'); }
-      else if (!(Number.isInteger(p.answer) && p.answer >= 0 && p.answer <= 99)) fail('수 쓰기 범위');
+      else if (!(Number.isInteger(p.answer) && p.answer >= 0 && p.answer <= 9999)) fail('수 쓰기 범위');
       const A = p.answer;
       if (act.id === 'u1a1' && (p.visual.match(/<svg/g) || []).length !== A) fail('그림 개수와 답이 다름');
       if (act.id === 'u1a2' && n[0] !== A) fail('담을 수');

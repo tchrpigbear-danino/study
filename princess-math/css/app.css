@@ -98,10 +98,10 @@ svg text{font-family:inherit}
 /* ---- 수학 지도 ---- */
 .map{position:absolute;left:28px;right:28px;top:96px;bottom:22px;display:flex;gap:14px}
 .side{width:300px;flex:none;display:flex;flex-direction:column;gap:8px}
-.sems{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:4px}
-.sem{height:44px;border-radius:15px;background:#f6eef7;box-shadow:0 4px 0 #e2d3e6;font-size:20px;color:var(--mute)}
+.sems{display:inline-flex;gap:8px;margin-left:18px;vertical-align:middle}
+.sem{height:50px;padding:0 15px;border-radius:16px;background:#fff;box-shadow:0 4px 0 #e2d3e6;font-size:21px;color:var(--mute);white-space:nowrap}
 .sem.on{background:var(--deep);color:#fff;box-shadow:0 4px 0 #b52f51}
-.ubtn{flex:1;min-height:0;max-height:104px;display:flex;align-items:center;gap:12px;padding:0 14px;border-radius:22px;background:#fff;border:4px solid #fff;box-shadow:0 5px 0 var(--line);text-align:left;transition:transform .08s}
+.ubtn{flex:1;min-height:0;max-height:112px;display:flex;align-items:center;gap:12px;padding:0 14px;border-radius:22px;background:#fff;border:4px solid #fff;box-shadow:0 5px 0 var(--line);text-align:left;transition:transform .08s}
 .ubtn:active{transform:translateY(4px)}
 .ubtn>i{width:46px;height:46px;border-radius:50%;background:var(--c);color:#fff;font-size:27px;font-style:normal;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.12)}
 .ubtn b{display:block;font-size:24px;line-height:1.1;white-space:nowrap}
@@ -271,3 +271,58 @@ svg text{font-family:inherit}
 .pair.col>div{align-items:center}
 .pair em{font-style:normal;font-size:30px;width:50px;height:50px;border-radius:50%;background:#f6eef7;color:var(--deep);display:flex;align-items:center;justify-content:center;flex:none}
 .frames.sm{gap:12px;padding:14px 18px;flex-wrap:wrap;max-width:760px;justify-content:center}
+
+/* 뒤 학기 그림 */
+.stack{display:flex;flex-direction:column;align-items:center;gap:8px}
+.stack.row{flex-direction:row;gap:30px}
+.eq.sm{font-size:48px;gap:12px}
+.eq.sm .box{width:64px;height:64px}
+.vert{display:inline-flex;flex-direction:column;font-size:70px;line-height:1.1;background:#fff;border-radius:26px;padding:8px 36px 12px;box-shadow:0 5px 0 var(--line)}
+.vert div{display:flex;justify-content:space-between;gap:30px}
+.vert div span{margin-left:auto;letter-spacing:.1em;margin-right:-.1em}
+.vert div b{color:var(--deep)}
+.vert i{height:5px;background:var(--ink);border-radius:3px;margin:4px -14px 8px}
+.vert .q{min-width:110px;height:74px;border:4px dashed var(--pink);border-radius:18px;color:var(--pink);background:#fff6fa;display:flex;align-items:center;justify-content:center;letter-spacing:0;margin-right:0}
+.kind-pad .q-visual .vert,.kind-pad .q-visual .story,.kind-pad .q-visual .seq,.kind-pad .q-visual .tbl{box-shadow:none}
+.kind-pad .q-visual .story{padding:0;min-height:0}
+.seq{display:flex;align-items:center;gap:8px;background:#fff;border-radius:26px;padding:12px 18px;box-shadow:0 5px 0 var(--line)}
+.seq span{min-width:84px;height:90px;display:flex;align-items:center;justify-content:center;font-size:54px}
+.seq .q{border:4px dashed var(--pink);border-radius:18px;color:var(--pink);background:#fff6fa}
+.seq.sm span{min-width:70px;height:74px;font-size:44px}
+.seq.two{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;gap:6px 8px}
+.blocks{display:flex;align-items:flex-end;gap:26px}
+.tbl{border-collapse:collapse;background:#fff;font-size:34px;box-shadow:0 5px 0 var(--line)}
+.tbl th,.tbl td{border:3px solid #e3d6e6;padding:8px 22px;text-align:center;min-width:64px}
+.tbl th{background:#f6eef7;font-weight:normal;color:var(--purple)}
+.tbl .q{color:var(--pink);background:#fff6fa;border:4px dashed var(--pink)}
+.tbl .hi{background:#fff1b8}
+.tbl caption{font-size:30px;padding-bottom:4px}
+.tbl.graph th,.tbl.graph td{padding:0 14px;height:38px;font-size:27px}
+.tbl.graph td{font-size:32px;color:var(--deep);min-width:92px}
+.tbl.graph .corner{font-size:21px}
+.tbl.cal th,.tbl.cal td{padding:0;width:78px;min-width:0;height:36px;font-size:26px}
+.tbl.cal .sun{color:var(--deep)}
+.tbl.cal .sat{color:#4b6fc9}
+.tbl.chart td,.tbl.chart th{padding:0;width:64px;min-width:0;height:46px;font-size:29px}
+.groups{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:1100px}
+.gp{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:4px;background:#fff;border:3px solid var(--line);border-radius:22px;padding:8px;box-sizing:content-box}
+.digital{font-size:96px;line-height:1.1;background:#3a3350;color:#a8ffd6;border-radius:24px;padding:10px 44px;letter-spacing:.04em;box-shadow:0 6px 0 #241f36}
+.clocks{display:flex;gap:40px;align-items:center}
+.clocks>div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:26px;color:var(--mute)}
+.lines{display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:26px;padding:12px 34px;box-shadow:0 5px 0 var(--line)}
+.kind-pad .q-visual .lines{box-shadow:none;padding:0}
+.say-card{font-size:40px;background:#fff;border-radius:24px;padding:14px 34px;box-shadow:0 5px 0 var(--line)}
+.opts.sent{flex-direction:column;gap:14px}
+.opts.sent .opt{min-width:640px;height:82px;padding:0 34px;font-size:35px}
+.seq.txt{gap:14px;padding:12px 22px}
+.seq.txt span{min-width:0;padding:0 16px;height:84px;background:#f6eef7;border-radius:16px}
+.seq.txt .q{min-width:96px;background:#fff6fa}
+.opts.wide .opt{width:214px;font-size:60px}
+.figs{display:flex;align-items:flex-end;gap:44px;background:#fff;border-radius:26px;padding:14px 34px 10px;box-shadow:0 5px 0 var(--line)}
+.figs>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.figs em{font-style:normal;font-size:24px;color:var(--mute)}
+.kind-pad .q-visual .figs{box-shadow:none;padding:0}
+.seq.txt.sm span{height:70px;font-size:40px}
+.bignum.word.long{font-size:76px;padding:20px 36px}
+.clocks>div{color:var(--ink)}
+.stack.row{align-items:center}

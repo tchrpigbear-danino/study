@@ -57,7 +57,7 @@
     say(p.hint || '천천히 다시 생각해 봐요.', 'hint');
     if (p.kind === 'choice') { const j = p.options.findIndex(o => o.value === p.answer); const t = document.querySelector(`.opt[data-j="${j}"]`); if (t) t.classList.add('glow'); }
     if (p.kind === 'collect') showCount();
-    if (p.kind === 'pad' && Q.tries >= 3) say(`정답은 ${p.answer}예요. ${p.answer}${p.answer % 10 === 0 || [1, 3, 6, 7, 8].includes(p.answer % 10) ? '을' : '를'} 눌러 봐요.`, 'hint');
+    if (p.kind === 'pad' && Q.tries >= 3) say(`정답은 ${Pr.kit.jn(p.answer, '이에요', '예요')}. ${Pr.kit.jn(p.answer, '을', '를')} 눌러 봐요.`, 'hint');
   }
   function showCount() { const c = $('#c-count'); if (c && Q.tries >= 2) { c.textContent = Q.basket.length; c.classList.add('on'); } }
   function finish() {

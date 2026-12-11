@@ -328,11 +328,19 @@
     shuffle(o.near || []).forEach(d => { const v = ans + d; if (set.size < 3 && v >= min && v <= max) set.add(v); });
     let guard = 0; while (set.size < 4 && guard++ < 200) { const v = ans + pick([-3, -2, -1, 1, 2, 3]); if (v >= min && v <= max) set.add(v); }
     for (let v = min; set.size < 4 && v <= max; v++) set.add(v);
-    return Object.assign({ say, kind: 'choice', options: [...set].sort((a, b) => a - b).map(v => ({ label: String(v), value: v })), answer: ans }, o.more || {}, { visual: o.visual, hint: o.hint, eq: o.eq });
+    return Object.assign({ say, kind: 'choice', options: [...set].sort((a, b) => a - b).map(v => ({ label: String(v), value: v })), answer: ans }, max > 999 ? { layout: 'nums wide' } : {}, o.more || {}, { visual: o.visual, hint: o.hint, eq: o.eq });
   }
   // 수 쓰기 문제 (자릿수는 답보다 한 자리 넉넉하게, 가장 많이 4자리)
   const padQ = (say, ans, o = {}) => ({ say, kind: 'pad', answer: ans, digits: o.digits || Math.min(4, Math.max(2, String(ans).length)), visual: o.visual, hint: o.hint, eq: o.eq });
-  const kit = { R, pick, shuffle, hasBatchim, jo, jn, ORD, COLORS, numOpts, digits, card, distinct, CLS, OBJ, OKEYS, ofCls, bins, fresh, freshQ, oneEach, shapeHint, native, sino, words, wordQ, numQ, padQ };
+  // 정해 준 수들 가운데 고르기 · 0~9 가운데 고르기 · 그림 가운데 고르기
+  const listQ = (say, vals, ans, o = {}) => Object.assign({ say, kind: 'choice', options: [...new Set(vals)].sort((a, b) => a - b).map(v => ({ label: String(v), value: v })), answer: ans }, vals.some(v => v > 999) ? { layout: 'nums wide' } : {}, o);
+  const digQ = (say, ans, o = {}) => Object.assign({ say, kind: 'choice', layout: 'pad10', options: digits(), answer: ans }, o);
+  const picQ = (say, options, answer, o = {}) => Object.assign({ say, kind: 'choice', layout: 'pics', options, answer }, o);
+  // 계산 문제 (op: + - *). o.vert 세로셈, o.visual 다른 그림, o.say 다른 글
+  const OPS = { '+': '+', '-': '−', '*': '×' }, OPW = { '+': '더하기', '-': '빼기', '*': '곱하기' };
+  const calcQ = (a, op, b, o = {}) => padQ(o.say || `${a} ${OPW[op]} ${jn(b, '은', '는')} 얼마일까요?`, op === '+' ? a + b : op === '-' ? a - b : a * b, { visual: o.visual || (o.vert ? M.vert(a, OPS[op], b) : M.expr(a, OPS[op], b, '=', '?')), hint: o.hint, eq: `${a}${op}${b}`, digits: o.digits });
+  const time = (h, m) => (m ? `${h}시 ${m}분` : `${h}시`);
+  const kit = { R, pick, shuffle, hasBatchim, jo, jn, ORD, COLORS, numOpts, digits, card, distinct, CLS, OBJ, OKEYS, ofCls, bins, fresh, freshQ, oneEach, shapeHint, native, sino, words, wordQ, numQ, padQ, listQ, digQ, picQ, calcQ, OPS, time };
 
   const api = {
     SEMS, UNITS, ALL, ROUND, makeRound, makeReview, find, kit,
