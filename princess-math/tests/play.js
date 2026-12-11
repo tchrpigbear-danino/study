@@ -134,7 +134,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await page.click('.keys [data-d="1"]'); await page.click('.keys [data-d="1"]');
   ok(await page.locator('.set-row').count() === 0, '곱셈 답이 틀리면 설정이 열리지 않음');
   for (const d of ans) await page.click(`.keys [data-d="${d}"]`);
-  ok(await page.locator('.set-row').count() === 4, '곱셈 답을 맞히면 부모님 설정이 열림');
+  ok(await page.locator('.set-row').count() === 5, '곱셈 답을 맞히면 부모님 설정이 열림');
   const c0 = (await S()).coins; await page.click('[data-act="gift"]');
   ok((await S()).coins === c0 + 50, '칭찬 코인 +50');
   await page.click('[data-act="open"]'); await page.click('[data-act="x"]'); await page.click('[data-to="map"]');
@@ -184,13 +184,56 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   });
   ok(bad.length === 0, '문제 4만 개: 글·보기·정답이 모두 맞음', '\n    ' + bad.join('\n    '));
 
+  console.log('12-2. 틀린 문제 다시 풀기');
+  const R = async () => (await S()).review;
+  await page.evaluate(() => { State.s.review = []; State.save(); App.show('map'); });
+  ok(await page.locator('.btn.again.none').count() === 1, '틀린 문제가 없으면 단추가 흐림');
+  await page.click('[data-act="review"]');
+  ok(await scr() === 'map', '다시 풀 문제가 없으면 시작되지 않음');
+  await page.evaluate(() => Quiz.start('u3a4')); await playRound([0, 1, 0, 2, 0]);
+  let rv = await R();
+  ok(rv.length === 2 && rv.every(e => e.a === 'u3a4' && e.n === 2) && rv[0].i === 1 && rv[1].i === 3, '처음에 틀린 문제 2개가 목록에 담김(여러 번 틀려도 한 번만)', JSON.stringify(rv));
+  ok((await page.textContent('.btn.again')).includes('2'), '결과 화면에 다시 풀기 단추와 개수');
+  await page.evaluate(() => Quiz.start('u2a2')); await playRound([1]);
+  rv = await R();
+  ok(rv.length === 3 && ['box', 'cyl', 'ball'].includes(rv[2].g), '모양 문제는 어떤 모양이었는지도 기억', JSON.stringify(rv[2]));
+  const cls = rv[2].g, c1 = (await S()).coins;
+  await page.evaluate(() => App.show('map')); await page.click('[data-act="review"]');
+  let qz = await page.evaluate(() => ({ review: __quiz.review, act: __quiz.act, src: __quiz.problem.src, title: document.querySelector('#q-title').textContent, len: document.querySelectorAll('#q-prog i').length }));
+  ok(qz.review && qz.act === 'u3a4' && qz.src.i === 1 && qz.len === 5 && qz.title.includes('다시 풀기') && qz.title.includes('뺄셈'), '오래된 것부터, 유형 3개면 5문제', JSON.stringify(qz));
+  const seenSrc = [];
+  for (let i = 0; i < 5; i++) { seenSrc.push(await page.evaluate(() => { const p = __quiz.problem; return p.src.a + '#' + p.src.i + (p.src.a === 'u2a2' ? ':' + p.answer : ''); })); await answer(i === 2 ? false : true); await page.waitForTimeout(60); if (i === 2) { await answer(true); await page.waitForTimeout(90); } else await page.waitForTimeout(40); }
+  ok(seenSrc.join(' ') === `u3a4#1 u3a4#3 u2a2#0:${cls} u3a4#1 u3a4#3`, '틀렸던 유형과 같은 유형의 새 문제가 나옴', seenSrc.join(' '));
+  rv = await R(); s = await S();
+  ok(await scr() === 'result' && rv.length === 1 && rv[0].a === 'u2a2' && rv[0].n === 2, '두 번 한 번에 맞힌 유형은 빠지고, 또 틀린 유형은 남음', JSON.stringify(rv));
+  ok(s.coins === c1 + 3 * 4 + 1 + 5, '복습도 코인: 3×4 + 1 + 보너스 5', 'coins=' + (s.coins - c1));
+  ok((await page.textContent('.res-sub')).includes('잘 아는 문제 2개') && Object.keys(s.stages).length === 20, '복습 결과 화면, 별 기록은 그대로');
+  await page.click('[data-act="review"]');
+  qz = await page.evaluate(() => document.querySelectorAll('#q-prog i').length);
+  ok(qz === 3, '유형이 1개면 3문제');
+  for (let i = 0; i < 3; i++) { await answer(true); await page.waitForTimeout(90); }
+  ok((await R()).length === 0 && (await page.textContent('.res-main h1')).includes('모두 익혔어요') && await page.locator('.btn.again').count() === 0, '모두 익히면 목록이 비고 축하');
+  await page.evaluate(() => { State.s.review = [{ a: 'u1a1', i: 0, g: '', n: 2 }, { a: 'zz', i: 0, g: '', n: 2 }]; State.save(); });
+  await page.reload(); await page.evaluate(() => document.fonts.ready); await fast();
+  ok((await R()).length === 2, '다시 풀 목록도 저장됨');
+  ok(await page.evaluate(() => Problems.makeReview(State.s.review).length) === 3, '모르는 활동이 섞여 있어도 문제없음');
+  const tagBad = await page.evaluate(() => {
+    const out = [], O = MathArt.OBJECTS;
+    for (const a of ['u2a1', 'u2a2', 'u2a3']) for (const g of ['box', 'cyl', 'ball']) for (let r = 0; r < 200; r++) Problems.makeReview([{ a, i: r % 5, g, n: 2 }]).forEach(p => {
+      const cls = a === 'u2a1' ? O[p.answer].cls : p.answer;
+      if (cls !== g || p.src.g !== g || p.options.filter(o => o.value === p.answer).length !== 1) out.push(a + ' ' + g + ' → ' + p.say);
+    });
+    return out.slice(0, 5);
+  });
+  ok(tagBad.length === 0, '모양 복습 문제 5,400개: 같은 모양으로 다시 나옴', tagBad.join(' | '));
+
   console.log('13. 처음부터 다시');
   await page.evaluate(() => App.show('home')); await page.click('[data-act="parent"]');
   const m2 = (await page.textContent('.m-text')).match(/(\d) × (\d)/);
   for (const d of String(m2[1] * m2[2])) await page.click(`.keys [data-d="${d}"]`);
   await page.click('[data-act="reset"]'); await page.click('[data-act="m-yes"]');
   s = await S();
-  ok(await scr() === 'pick' && s.coins === 30 && !s.princess && !Object.keys(s.owned).length, '모두 지우면 처음 상태');
+  ok(await scr() === 'pick' && s.coins === 30 && !s.princess && !Object.keys(s.owned).length && s.review.length === 0, '모두 지우면 처음 상태');
 
   ok(errs.length === 0, '콘솔 오류 없음', errs.join(' | '));
   console.log(fails ? `\n실패 ${fails}건` : '\n모두 통과');

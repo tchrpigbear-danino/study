@@ -1,7 +1,7 @@
 /* 공주 고르기 · 홈(공주의 방) · 수학 지도 · 옷가게/미용실/옷장 · 부모님 설정 */
 (function (root) {
   const A = root.App, St = root.State, C = root.Catalog, Pr = root.Problems, D = root.Doll4, Sfx = root.Sfx, $ = A.$;
-  const top = (title, back = 'home') => `<div class="topbar"><button class="rbtn" data-act="go" data-to="${back}" aria-label="뒤로">${A.ICON.back(40)}</button><h1>${title}</h1><span class="grow"></span>${A.coinBox()}</div>`;
+  const top = (title, back = 'home', extra = '') => `<div class="topbar"><button class="rbtn" data-act="go" data-to="${back}" aria-label="뒤로">${A.ICON.back(40)}</button><h1>${title}</h1><span class="grow"></span>${extra}${A.coinBox()}</div>`;
   const unitDone = ui => Pr.UNITS[ui].acts.every(a => St.stars(a.id) > 0);
   const owns = it => it.price === 0 || St.owns(it.id);
   const locked = it => it.need && !St.s.openAll && !unitDone(it.need - 1);
@@ -39,7 +39,8 @@
   A.screens.map = {
     render() {
       const nextIdx = Pr.ALL.findIndex((x, i) => isOpen(i) && St.stars(x.act.id) === 0);
-      return top('수학 모험 <small>1학년 1학기</small>') + `<div class="map">${Pr.UNITS.map((u, ui) => {
+      const left = St.s.review.length;
+      return top('수학 모험 <small>1학년 1학기</small>', 'home', `<button class="btn again${left ? '' : ' none'}" data-act="review">틀린 문제 다시 풀기<i>${left}</i></button>`) + `<div class="map">${Pr.UNITS.map((u, ui) => {
         const got = u.acts.reduce((s, a) => s + St.stars(a.id), 0);
         return `<div class="unit" style="--c:${u.color}"><div class="u-head"><i>${ui + 1}단계</i><b>${u.name}</b><span>${A.ICON.star(26)} ${got} / 12</span></div>` +
           u.acts.map((a, ai) => {
@@ -48,7 +49,7 @@
           }).join('') + `</div>`;
       }).join('')}</div>`;
     },
-    on: { play(el) { if (el.dataset.open === '1') { Sfx.play('tap'); root.Quiz.start(el.dataset.id); } else { Sfx.play('bad'); A.toast('앞의 활동에서 별을 받으면 열려요.'); } } },
+    on: { review: () => root.Quiz.startReview(), play(el) { if (el.dataset.open === '1') { Sfx.play('tap'); root.Quiz.start(el.dataset.id); } else { Sfx.play('bad'); A.toast('앞의 활동에서 별을 받으면 열려요.'); } } },
   };
 
   /* ---------- 옷가게 · 미용실 · 옷장 (같은 틀) ---------- */
@@ -114,10 +115,17 @@
       { x: A.closeModal, k(el) { v += el.dataset.d; if (+v === a * b) return parentPanel(); if (v.length >= 2) v = ''; draw(); } });
     draw();
   }
+  // 어느 활동에서 많이 틀렸는지 (많은 것부터 네 개)
+  function reviewSummary() {
+    const cnt = {}; St.s.review.forEach(e => { cnt[e.a] = (cnt[e.a] || 0) + 1; });
+    const ids = Object.keys(cnt).filter(id => Pr.find(id)).sort((a, b) => cnt[b] - cnt[a]);
+    return ids.slice(0, 4).map(id => `${Pr.find(id).act.name} ${cnt[id]}`).join(' · ') + (ids.length > 4 ? ' …' : '');
+  }
   function parentPanel() {
     const s = St.s, row = (label, btn) => `<div class="set-row"><span>${label}</span>${btn}</div>`;
     A.modal(`<h2>부모님 설정</h2>` +
       row(`지금까지 푼 문제 <b>${s.solved}</b>개 · 오늘 <b>${s.daily.count}</b>개 · 코인 <b>${s.coins}</b>`, '') +
+      row(`다시 풀 문제 유형 <b>${s.review.length}</b>개` + (s.review.length ? `<small>${reviewSummary()}</small>` : ''), '') +
       row('모든 단계 열어 두기', `<button class="btn ${s.openAll ? 'pink' : 'ghost'}" data-act="open">${s.openAll ? '켜짐' : '꺼짐'}</button>`) +
       row('칭찬 코인 선물하기', `<button class="btn" data-act="gift">${A.coin(26)}+50</button>`) +
       row('처음부터 다시 시작', `<button class="btn ghost" data-act="reset">모두 지우기</button>`) +

@@ -80,21 +80,21 @@
     id: 'u2', name: '여러 가지 모양', color: '#7fb8ff', icon: 'gift',
     acts: [
       {
-        id: 'u2a1', name: '같은 모양 찾기', gen(i, ctx) {
-          const t = fresh(ctx, OKEYS), c = OBJ[t].cls, same = pick(ofCls(c).filter(k => k !== t)), others = CLS.filter(x => x !== c).map(x => pick(ofCls(x)));
-          return { say: `${jo(OBJ[t].name, '과', '와')} 같은 모양을 찾아 눌러요.`, visual: card(M.obj(t, 190), OBJ[t].name), kind: 'choice', layout: 'pics', options: shuffle([same, ...others]).map(k => ({ html: card(M.obj(k, 120), OBJ[k].name), value: k })), answer: same, hint: `${jo(M.SHAPES[c].name, '을', '를')} 찾아봐요.` };
+        id: 'u2a1', name: '같은 모양 찾기', gen(i, ctx, g) {
+          const t = fresh(ctx, g ? ofCls(g) : OKEYS), c = OBJ[t].cls, same = pick(ofCls(c).filter(k => k !== t)), others = CLS.filter(x => x !== c).map(x => pick(ofCls(x)));
+          return { say: `${jo(OBJ[t].name, '과', '와')} 같은 모양을 찾아 눌러요.`, visual: card(M.obj(t, 190), OBJ[t].name), kind: 'choice', layout: 'pics', options: shuffle([same, ...others]).map(k => ({ html: card(M.obj(k, 120), OBJ[k].name), value: k })), answer: same, tag: c, hint: `${jo(M.SHAPES[c].name, '을', '를')} 찾아봐요.` };
         },
       },
       {
-        id: 'u2a2', name: '모양 나누기', gen(i, ctx) {
-          const t = fresh(ctx, OKEYS), c = OBJ[t].cls;
-          return { say: `${jo(OBJ[t].name, '은', '는')} 어떤 모양일까요?`, visual: card(M.obj(t, 190), OBJ[t].name), kind: 'choice', layout: 'pics', options: bins(), answer: c, hint: c === 'ball' ? '어디를 봐도 둥글어요.' : c === 'cyl' ? '위아래는 평평하고 옆은 둥글어요.' : '평평한 부분과 뾰족한 부분이 있어요.' };
+        id: 'u2a2', name: '모양 나누기', gen(i, ctx, g) {
+          const t = fresh(ctx, g ? ofCls(g) : OKEYS), c = OBJ[t].cls;
+          return { say: `${jo(OBJ[t].name, '은', '는')} 어떤 모양일까요?`, visual: card(M.obj(t, 190), OBJ[t].name), kind: 'choice', layout: 'pics', options: bins(), answer: c, tag: c, hint: c === 'ball' ? '어디를 봐도 둥글어요.' : c === 'cyl' ? '위아래는 평평하고 옆은 둥글어요.' : '평평한 부분과 뾰족한 부분이 있어요.' };
         },
       },
       {
-        id: 'u2a3', name: '굴리고 쌓아요', gen(i, ctx) {
-          ctx.order = ctx.order || shuffle(PROPS); const q = ctx.order[i % ctx.order.length];
-          return { say: q[0], kind: 'choice', layout: 'pics', options: bins(170), answer: q[1], hint: q[2] };
+        id: 'u2a3', name: '굴리고 쌓아요', gen(i, ctx, g) {
+          ctx.order = ctx.order || shuffle(PROPS); const q = g ? pick(PROPS.filter(x => x[1] === g)) : ctx.order[i % ctx.order.length];
+          return { say: q[0], kind: 'choice', layout: 'pics', options: bins(170), answer: q[1], tag: q[1], hint: q[2] };
         },
       },
       {
@@ -227,15 +227,24 @@
   const UNITS = [u1, u2, u3, u4, u5];
   const ROUND = 5; // 한 판에 푸는 문제 수
   // 한 판(문제 5개)을 만든다. 같은 문제가 되풀이되지 않게 한다
-  function makeRound(act) {
-    const ctx = {}, out = [], seen = new Set();
-    for (let i = 0; i < ROUND; i++) {
-      let p, key, tries = 0;
-      do { p = act.gen(i, ctx); key = p.say + '|' + p.answer + '|' + (p.visual || '').length; } while (seen.has(key) && ++tries < 12);
-      seen.add(key); out.push(p);
-    }
+  // 문제마다 src(어느 활동의 몇째 자리, 세부 유형)를 붙여 둔다. 틀리면 이것으로 비슷한 문제를 다시 만든다
+  function build(list) {
+    const ctxs = {}, out = [], seen = new Set();
+    list.forEach(({ act, i, g }) => {
+      const ctx = ctxs[act.id] || (ctxs[act.id] = {}); let p, key, tries = 0;
+      do { p = act.gen(i, ctx, g); key = p.say + '|' + p.answer + '|' + (p.visual || '').length; } while (seen.has(key) && ++tries < 12);
+      seen.add(key); p.src = { a: act.id, i, g: p.tag || '' }; out.push(p);
+    });
     return out;
   }
+  const makeRound = act => build(Array.from({ length: ROUND }, (_, i) => ({ act, i })));
   const ALL = []; UNITS.forEach((u, ui) => u.acts.forEach((a, ai) => ALL.push({ unit: u, act: a, ui, ai, index: ALL.length })));
-  root.Problems = { UNITS, ROUND, makeRound, ALL, find: id => ALL.find(x => x.act.id === id) };
+  const find = id => ALL.find(x => x.act.id === id);
+  // 복습 한 판: 오래된 것부터 최대 5유형. 유형이 적으면 한 유형을 두 번씩 내서 3~5문제를 채운다
+  function makeReview(entries) {
+    const es = entries.filter(e => find(e.a)).slice(0, ROUND); if (!es.length) return [];
+    const len = Math.min(ROUND, Math.max(3, es.length * 2));
+    return build(Array.from({ length: len }, (_, j) => { const e = es[j % es.length]; return { act: find(e.a).act, i: e.i, g: e.g }; }));
+  }
+  root.Problems = { UNITS, ROUND, makeRound, makeReview, ALL, find };
 })(typeof window !== 'undefined' ? window : globalThis);
