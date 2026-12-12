@@ -358,3 +358,14 @@ svg text{font-family:inherit}
 /* 코인이 모자란 물건: 흐리게 (눌러도 입어 보지 않는다) */
 .item.pricey .th,.item.pricey>b{opacity:.42}
 .item.pricey .chip.price{opacity:.55;filter:grayscale(.6)}
+
+/* 배경 가게 */
+.swap.bgbtn{right:212px}
+.bgshop{position:absolute;left:32px;right:32px;top:92px;bottom:20px;display:flex;gap:22px}
+.bg-left{width:620px;flex:none;display:flex;flex-direction:column;gap:12px}
+.bg-view{width:620px;height:413px;flex:none;position:relative;border-radius:26px;overflow:hidden;box-shadow:0 7px 0 var(--line)}
+.room.mini{position:absolute;left:0;top:0;transform:scale(.7127);transform-origin:0 0;box-shadow:none}
+.bg-left .r-act{flex:1}
+.bgshop .grid{grid-template-columns:repeat(2,1fr)}
+.item .th.bth{height:156px}
+.item .th.bth svg{display:block}

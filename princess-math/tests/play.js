@@ -161,10 +161,29 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   ok(await page.locator('.room-pet').count() === 1 && (await page.innerHTML('.room-pet')).includes(await page.evaluate(() => Pets.KINDS.slime.colors[2])), '산 펫이 고른 색으로 홈에 나옴');
   await page.click('.room-pet'); ok(await page.locator('.room-pet.hop').count() === 1, '펫을 누르면 폴짝 뜀');
 
+  console.log('9-2. 배경 가게');
+  await page.evaluate(() => { State.s.coins = 300; State.save(); App.show('home'); });
+  ok((await page.textContent('.tag')).includes('들판의 높은 탑'), '처음에는 공주의 원래 배경');
+  await page.click('[data-to="bgs"]');
+  ok(await scr() === 'bgs' && await page.locator('.item').count() === 11 && await page.locator('[data-id="bg_home"].wearing').count() === 1, '배경 11가지(원래 배경 포함), 지금은 원래 배경');
+  await page.click('[data-id="bg_ballroom"]');
+  ok(await page.locator('[data-id="bg_ballroom"].pricey').count() === 1 && await page.locator('[data-act="buy"]').count() === 0, '코인이 모자란 배경은 흐리고 미리 보기도 안 됨');
+  await page.click('[data-id="bg_bedroom"]');
+  ok(await page.locator('[data-act="buy"]').count() === 1 && !(await S()).owned.bg_bedroom && (await S()).bg === null, '누르면 먼저 깔아 보기만');
+  await page.click('[data-act="buy"]'); s = await S();
+  ok(s.bg === 'bg_bedroom' && s.owned.bg_bedroom && s.coins === 50, '사면 코인이 줄고 바로 홈 배경이 됨', JSON.stringify([s.bg, s.coins]));
+  await page.click('[data-id="bg_home"]'); ok((await S()).bg === null, '원래 배경은 언제든 고를 수 있음');
+  await page.click('[data-id="bg_bedroom"]'); ok((await S()).bg === 'bg_bedroom', '산 배경은 다시 누르면 바로 깔림');
+  await page.evaluate(() => App.show('home'));
+  ok((await page.textContent('.tag')).includes('공주의 방') && await page.locator('.room-pet').count() === 1, '홈이 산 배경으로 바뀌고 펫도 그대로');
+  await page.evaluate(() => { State.s.princess = 'cinderella'; App.show('home'); });
+  ok((await page.textContent('.tag')).includes('공주의 방'), '공주를 바꿔도 배경은 그대로');
+  await page.evaluate(() => { State.s.princess = 'rapunzel'; State.save(); App.show('home'); });
+
   console.log('10. 껐다 켜도 그대로');
   await page.reload(); await page.evaluate(() => document.fonts.ready);
   const s2 = await S();
-  ok(await scr() === 'home' && s2.princess === 'rapunzel' && s2.coins === s.coins && s2.stages.u1a2.stars === 3 && s2.owned.h_bob && s2.pet === 'slime' && s2.petLooks.slime.c === 2, '코인·별·산 물건·공주·펫이 저장됨');
+  ok(await scr() === 'home' && s2.princess === 'rapunzel' && s2.coins === s.coins && s2.stages.u1a2.stars === 3 && s2.owned.h_bob && s2.pet === 'slime' && s2.petLooks.slime.c === 2 && s2.bg === 'bg_bedroom', '코인·별·산 물건·공주·펫·배경이 저장됨');
 
   console.log('11. 단계 잠금 해제와 부모님 설정');
   await page.evaluate(() => { Quiz.delay = 30; Problems.UNITS[0].acts.forEach(a => State.setStars(a.id, 1)); App.show('shop'); });
@@ -392,7 +411,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await typePin('0909');
   await page.click('[data-act="reset"]'); await page.click('[data-act="m-yes"]');
   s = await S();
-  ok(await scr() === 'pick' && s.coins === 30 && !s.princess && !Object.keys(s.owned).length && s.review.length === 0 && !s.pet && !Object.keys(s.petLooks).length, '모두 지우면 처음 상태(펫도)');
+  ok(await scr() === 'pick' && s.coins === 30 && !s.princess && !Object.keys(s.owned).length && s.review.length === 0 && !s.pet && !Object.keys(s.petLooks).length && !s.bg, '모두 지우면 처음 상태(펫·배경도)');
   ok(s.pin === '0909' && s.limit === 20 && s.start === 8 && s.daily.used >= 300, '비밀번호·사용 시간·시작 단계와 오늘 쓴 시간은 남음', JSON.stringify([s.pin, s.limit, s.start, s.daily]));
 
   ok(errs.length === 0, '콘솔 오류 없음', errs.join(' | '));

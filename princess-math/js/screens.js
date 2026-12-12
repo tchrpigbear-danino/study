@@ -28,16 +28,19 @@
 
   /* ---------- 홈: 공주의 방 ---------- */
   const HELLO = ['오늘도 수학 모험을 떠나 볼까요?', '코인을 모아서 예쁜 옷을 사요!', '문제를 풀면 별을 받을 수 있어요.', '오늘의 약속, 같이 채워 봐요!', '새 머리 모양도 해 보고 싶어요.'];
+  // 홈 방: 배경(산 배경이 있으면 그것) + 공주 + 펫. live면 펫을 누를 수 있다
+  const bgOf = (k, id = St.s.bg) => { const b = id && C.BGBY[id]; return b && b.scene ? b : null; };
+  const roomHtml = (k, scene, live) => `${root.Scenes.draw(scene, 'class="bg"')}<div class="room-doll" style="left:${Math.round(C.HOME[k].x * 870 - 187)}px">${A.doll(k, null, { shadow: false })}</div>` +
+    (St.s.pet ? `<${live ? 'button' : 'div'} class="room-pet"${live ? ' data-act="pet"' : ''} style="left:${C.HOME[k].pet}px" aria-label="${C.PBY['pet_' + St.s.pet].name}">${A.pet(St.s.pet)}</${live ? 'button' : 'div'}>` : '');
   A.screens.home = {
     render() {
-      const k = St.s.princess, h = C.HOME[k], d = St.s.daily, goal = St.DAILY_GOAL, n = Math.min(d.count, goal);
+      const k = St.s.princess, h = C.HOME[k], bg = bgOf(k), d = St.s.daily, goal = St.DAILY_GOAL, n = Math.min(d.count, goal);
       const menu = (to, cls, ic, name, sub) => `<button class="menu ${cls}" data-act="go" data-to="${to}">${ic}<span><b>${name}</b><em>${sub}</em></span></button>`;
       return `<div class="topbar"><h1 class="logo">공주님 수학 놀이터</h1><span class="grow"></span>` +
         `${St.s.limit ? `<span class="timeleft" id="timeleft">${root.Limit.badge()}</span>` : ''}<button class="rbtn sm" data-act="sound" aria-label="소리">${St.s.sound ? A.ICON.speaker(34) : A.ICON.mute(34)}</button><button class="rbtn sm" data-act="parent" aria-label="부모님 설정">${A.ICON.gear(34)}</button>${A.coinBox()}</div>` +
-        `<div class="room">${root.Scenes.draw(h.scene, 'class="bg"')}<div class="room-doll" style="left:${Math.round(h.x * 870 - 187)}px">${A.doll(k, null, { shadow: false })}</div>` +
-        `<div class="tag"><b>${C.PRINCESSES[k].name}</b><small>${h.place}</small></div><button class="btn swap" data-act="go" data-to="pick">${A.ICON.swap(30)}공주 바꾸기</button>` +
-        `<div class="hello${h.say.startsWith('left') ? ' l' : ''}" style="${h.say}">${HELLO[Math.floor(Math.random() * HELLO.length)]}</div>` +
-        (St.s.pet ? `<button class="room-pet" data-act="pet" style="left:${h.pet}px" aria-label="${C.PBY['pet_' + St.s.pet].name}">${A.pet(St.s.pet)}</button>` : '') + `</div>` +
+        `<div class="room">${roomHtml(k, bg ? bg.scene : h.scene, true)}` +
+        `<div class="tag"><b>${C.PRINCESSES[k].name}</b><small>${bg ? bg.name : h.place}</small></div><button class="btn swap" data-act="go" data-to="pick">${A.ICON.swap(30)}공주 바꾸기</button><button class="btn swap bgbtn" data-act="go" data-to="bgs">${A.ICON.pic(30)}배경 바꾸기</button>` +
+        `<div class="hello${h.say.startsWith('left') ? ' l' : ''}" style="${h.say}">${HELLO[Math.floor(Math.random() * HELLO.length)]}</div></div>` +
         `<div class="daily"><b>오늘의 약속</b><div class="d-stars">${Array.from({ length: goal }, (_, i) => A.ICON.star(34, i < n)).join('')}</div><span>${d.bonus ? `다 채웠어요! 코인 ${St.DAILY_BONUS}개를 받았어요` : `문제 ${goal}개 풀기 · ${n} / ${goal}`}</span></div>` +
         `<div class="menus">${menu('map', 'main', A.ICON.math(84), '수학 모험', '문제 풀고 코인 모으기')}${menu('shop', 'm2', A.ICON.dress(64), '옷가게', '드레스 · 신발 · 장식')}${menu('salon', 'm3', A.ICON.comb(64), '미용실', '머리 모양 · 염색 · 화장')}${menu('closet', 'm4', A.ICON.closet(64), '옷장', '가진 것으로 꾸미기')}${menu('pets', 'm5', A.ICON.paw(64), '펫 가게', '펫 · 소품 · 색깔')}</div>`;
     },
@@ -198,6 +201,40 @@
         PS.tryId = null; Sfx.play('coin'); A.setCoins(); paintPets(true); A.toast(it.type === 'pet' ? `${it.name}${hasB(it.name) ? '이' : '가'} 함께 지내게 됐어요!` : `${it.name} — 이제 내 거예요!`);
       },
       lack() { Sfx.play('bad'); A.toast('수학 모험에서 코인을 더 모아 봐요!'); },
+    },
+  };
+  /* ---------- 배경 가게: 어느 공주든 홈 배경을 바꾼다 (원래 배경은 언제든 무료) ---------- */
+  let BS = null; // { tryId }
+  const bgOwns = it => it.price === 0 || St.owns(it.id), bgNow = () => St.s.bg || 'bg_home';
+  const sceneOf = it => it.scene || C.HOME[St.s.princess].scene;
+  function bgCard(it) {
+    const mine = bgOwns(it), on = bgNow() === it.id;
+    const foot = on ? `<span class="chip on">${A.ICON.check(24)}쓰고 있어요</span>` : mine ? `<span class="chip mine">있어요</span>` : `<span class="chip price">${A.coin(24)}${it.price}</span>`;
+    return `<button class="item${on ? ' wearing' : ''}${BS.tryId === it.id ? ' trying' : ''}${pricey(it, mine, false) ? ' pricey' : ''}" data-act="item" data-id="${it.id}"><div class="th bth">${root.Scenes.draw(sceneOf(it))}</div><b>${it.name}</b>${foot}</button>`;
+  }
+  function paintBgs(keepScroll) {
+    const g = $('#grid'), y = g ? g.scrollTop : 0, it = C.BGBY[BS.tryId || bgNow()];
+    $('#bg-view').innerHTML = `<div class="room mini">${roomHtml(St.s.princess, sceneOf(it), false)}</div>`;
+    $('#r-act').innerHTML = BS.tryId ? `<div class="act-buy"><div><b>${it.name}</b><span>${A.coin(28)}${it.price}</span></div><button class="btn big pink" data-act="buy">살래요!</button></div>` : `<div class="act-hint">마음에 드는 배경을 눌러서 먼저 깔아 봐요.<br>산 배경은 어느 공주와도 함께 써요.</div>`;
+    $('#grid').innerHTML = C.BGS.map(bgCard).join('');
+    if (keepScroll) $('#grid').scrollTop = y;
+  }
+  A.screens.bgs = {
+    render() { BS = { tryId: null }; return top('배경 가게') + `<div class="bgshop"><div class="bg-left"><div class="bg-view" id="bg-view"></div><div class="r-act" id="r-act"></div></div><div class="grid" id="grid"></div></div>`; },
+    after: () => paintBgs(false),
+    on: {
+      item(el) {
+        const it = C.BGBY[el.dataset.id];
+        if (bgOwns(it)) { BS.tryId = null; St.s.bg = it.scene ? it.id : null; St.save(); Sfx.play('pop'); }
+        else if (it.price > St.s.coins) { poorToast(it); return; }
+        else { BS.tryId = BS.tryId === it.id ? null : it.id; Sfx.play('tap'); }
+        paintBgs(true);
+      },
+      buy() {
+        const it = C.BGBY[BS.tryId]; if (!it || St.s.coins < it.price) return;
+        St.s.owned[it.id] = true; St.s.bg = it.id; St.addCoins(-it.price);
+        BS.tryId = null; Sfx.play('coin'); A.setCoins(); paintBgs(true); A.toast(`${it.name} — 이제 내 배경이에요!`);
+      },
     },
   };
   const hasB = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };

@@ -172,6 +172,14 @@
   // 펫 차림(look: { c: 색 번호, 자리: 소품 id })을 그림 설정으로
   const petCfg = (kind, lk = {}) => ({ color: PK[kind].colors[lk.c || 0], acc: PET_SLOTS.map(s => lk[s] && PBY[lk[s]] ? PBY[lk[s]].acc : null).filter(Boolean) });
 
-  const api = { ITEMS, BY, REQUIRED, HOME, defaultLook, cfgFor, PRINCESSES: P, KEYS: Object.keys(P), PETS, PET_ACC, PET_COLORS, PBY, petCfg };
+  /* ---------- 배경 (art/scenes.js, art/scenes2.js). 어느 공주든 홈에 깔 수 있다 ---------- */
+  const BGS = [
+    ['home', null, '공주의 원래 배경', 0], ['forest', 'forest', '숲속 오두막', 120], ['palace', 'palace', '자정의 궁전 계단', 120], ['tower', 'tower', '들판의 높은 탑', 120],
+    ['garden', 'garden', '장미 정원', 150], ['beach', 'beach', '노을 바닷가', 180], ['winter', 'winter', '눈 내리는 마을', 200],
+    ['candy', 'candy', '사탕 나라', 220], ['starhill', 'starhill', '별빛 언덕', 220], ['bedroom', 'bedroom', '공주의 방', 250], ['ballroom', 'ballroom', '무도회장', 350],
+  ].map(([k, scene, name, price]) => ({ id: 'bg_' + k, type: 'bg', scene, name, price }));
+  const BGBY = {}; BGS.forEach(b => BGBY[b.id] = b);
+
+  const api = { ITEMS, BY, REQUIRED, HOME, defaultLook, cfgFor, PRINCESSES: P, KEYS: Object.keys(P), PETS, PET_ACC, PET_COLORS, PBY, petCfg, BGS, BGBY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Catalog = api;
 })(typeof window !== 'undefined' ? window : globalThis);

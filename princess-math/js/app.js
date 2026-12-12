@@ -22,6 +22,7 @@
     dress: s => I(`<path d="M18,6L24,12L30,6L33,18L29,22L42,42H6L19,22L15,18Z" fill="#ff8fb0" stroke="#c23b60" stroke-width="3" stroke-linejoin="round"/><path d="M19,22H29" stroke="#ffd84d" stroke-width="4" stroke-linecap="round"/>`, s),
     comb: s => I(`<path d="M8,10H40V20H8Z" fill="#b79cff" stroke="#7a5fd0" stroke-width="3" stroke-linejoin="round"/>` + [12, 18, 24, 30, 36].map(x => P(`M${x},20V40`, '#7a5fd0', 4)).join(''), s),
     paw: s => I(`<ellipse cx="24" cy="31" rx="11" ry="9" fill="#ffb35c" stroke="#c97a26" stroke-width="3"/>` + [[11, 20], [19, 12], [29, 12], [37, 20]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="6" fill="#ffb35c" stroke="#c97a26" stroke-width="3"/>`).join(''), s),
+    pic: s => I(`<rect x="6" y="9" width="36" height="30" rx="5" fill="#bfe6ff" stroke="#5a3d4a" stroke-width="3.5"/><path d="M8,36L20,22L29,31L34,26L41,34" fill="#7ccf8a" stroke="#5a3d4a" stroke-width="3" stroke-linejoin="round"/><circle cx="33" cy="17" r="4" fill="#ffd84d"/>`, s),
     closet: s => I(`<rect x="7" y="6" width="34" height="34" rx="6" fill="#f7c873" stroke="#b8843a" stroke-width="3"/>` + P('M24,6V40', '#b8843a', 3) + `<circle cx="20" cy="24" r="2.4" fill="#b8843a"/><circle cx="28" cy="24" r="2.4" fill="#b8843a"/>` + P('M12,40v4M36,40v4', '#b8843a', 4), s),
   };
   const coin = (size = 34) => `<svg class="coin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}"><circle cx="12" cy="12" r="11" fill="#ffd84d" stroke="#c8921d" stroke-width="2"/>${D.star(12, 12.5, 6, '#fff6c4')}</svg>`;

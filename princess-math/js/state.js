@@ -6,7 +6,7 @@
   const newDay = () => ({ date: today(), count: 0, bonus: false, used: 0, extra: 0 });
   // pin: 부모님 비밀번호(없으면 ''), limit: 하루 사용 시간(분, 0이면 제한 없음)
   // start: 부모님이 정한 시작 단계(전체에서 몇째 단계, 0부터). 그 단계까지는 모두 열려 있다. -1이면 처음부터
-  const fresh = () => ({ v: 1, coins: 30, princess: null, owned: {}, looks: {}, stages: {}, daily: newDay(), sound: true, openAll: false, solved: 0, review: [], pin: '', limit: 0, pet: null, petLooks: {}, start: -1 });
+  const fresh = () => ({ v: 1, coins: 30, princess: null, owned: {}, looks: {}, stages: {}, daily: newDay(), sound: true, openAll: false, solved: 0, review: [], pin: '', limit: 0, pet: null, petLooks: {}, start: -1, bg: null });
   // 저장소는 갈아 끼울 수 있다 (기본: localStorage, 안 되면 메모리)
   let mem = null;
   const backend = {
@@ -22,6 +22,7 @@
     s.daily.used = Math.max(0, +s.daily.used || 0); s.daily.extra = Math.max(0, +s.daily.extra || 0);
     if (!Array.isArray(s.review)) s.review = [];
     if (!s.petLooks || typeof s.petLooks !== 'object') s.petLooks = {};
+    if (typeof s.bg !== 'string') s.bg = null;
     s.start = Number.isInteger(s.start) && s.start >= 0 ? s.start : -1;
     if (typeof s.pin !== 'string') s.pin = ''; s.limit = Math.max(0, +s.limit || 0);
     return s;
