@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>펫 샘플</title>
+<style>
+@font-face{font-family:Jua;src:url(../assets/fonts/jua-korean-400-normal.woff2) format('woff2'),url(../assets/fonts/jua-latin-400-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;width:1500px;font-family:Jua,sans-serif;color:#5a3d4a;background:linear-gradient(180deg,#fff3f8,#f3efff 60%,#eaf6ff)}
+.wrap{padding:36px 44px 44px}
+h1{font-size:44px;margin:0 0 4px;font-weight:400}
+.sub{font-size:21px;color:#9a7b8a}
+h2{font-size:30px;font-weight:400;margin:30px 0 14px;display:flex;align-items:center;gap:12px}
+h2 span{font-size:19px;color:#9a7b8a}
+.num{color:#fff;border-radius:99px;height:40px;padding:0 18px;display:inline-flex;align-items:center;font-size:22px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px}
+.card{background:#fff;border-radius:24px;box-shadow:0 6px 0 #ecd9e6,0 10px 24px rgba(160,110,150,.12);padding:10px 6px 12px;text-align:center}
+.card svg{display:block;margin:0 auto}
+.name{font-size:22px}
+.k{font-size:16px;color:#b9a4c4}
+.row{display:flex;gap:16px}
+.row .card{flex:1}
+</style>
+</head>
+<body><div class="wrap">
+<h1>펫 샘플</h1>
+<div class="sub">직접 디자인한 동물과 꼬마 몬스터 14종 · 같은 그림에 색과 꾸미기 소품을 바꿔 끼울 수 있어요</div>
+<div id="out"></div>
+</div>
+<script src="../art/pets.js"></script>
+<script>
+const P = Pets, K = P.KINDS, card = (svg, name, k) => `<div class="card">${svg}<div class="name">${name}</div>${k ? `<div class="k">${k}</div>` : ''}</div>`;
+const group = g => Object.keys(K).filter(k => K[k].group === g).map(k => card(P.draw(k, {}, 176), K[k].name)).join('');
+let h = '';
+h += `<h2><span class="num" style="background:#ff8fb0">1</span>귀여운 동물 <span>7종</span></h2><div class="grid">${group('animal')}</div>`;
+h += `<h2><span class="num" style="background:#9a7be0">2</span>꼬마 몬스터 <span>7종</span></h2><div class="grid">${group('monster')}</div>`;
+h += `<h2><span class="num" style="background:#ffa94d">3</span>색 바꾸기 <span>미용실 염색처럼 펫마다 4가지 색</span></h2><div class="row">` +
+  ['puppy', 'slime', 'dragon'].map(k => `<div class="card" style="display:flex;justify-content:center;gap:0">${K[k].colors.map(c => P.draw(k, { color: c }, 112)).join('')}</div>`).join('') + '</div>';
+const ACCS = Object.keys(P.ACC);
+h += `<h2><span class="num" style="background:#7ccf8a">4</span>꾸미기 소품 <span>${ACCS.length}가지 · 옷가게에서 사서 펫에게 씌워요</span></h2>`;
+h += `<div class="grid" style="grid-template-columns:repeat(9,minmax(0,1fr))">${ACCS.map(a => card(P.draw('kitty', { acc: [a] }, 130), P.ACC[a].name)).join('')}</div>`;
+h += `<div class="grid" style="grid-template-columns:repeat(9,minmax(0,1fr));margin-top:14px">${ACCS.map((a, i) => { const ks = ['bunny', 'ghost', 'octo', 'bear', 'fluffy', 'fox', 'mushroom', 'unicorn', 'cloud']; return card(P.draw(ks[i], { acc: [a] }, 130), K[ks[i]].name, P.ACC[a].name); }).join('')}</div>`;
+h += `<h2><span class="num" style="background:#7fb8ff">5</span>여러 개 함께 <span>예: 소품 2~3개를 같이 씌우기</span></h2><div class="grid">` +
+  [['puppy', ['bow', 'scarf']], ['dragon', ['crown', 'wings']], ['slime', ['witch', 'necklace']], ['bunny', ['flowers', 'wings']], ['ghost', ['party', 'glasses']], ['lamb', ['bow', 'necklace']], ['fluffy', ['crown', 'scarf']]]
+    .map(([k, a]) => card(P.draw(k, { acc: a }, 176), K[k].name, a.map(x => P.ACC[x].name).join(' + '))).join('') + '</div>';
+document.getElementById('out').innerHTML = h;
+</script>
+</body></html>
