@@ -1,6 +1,6 @@
 /* 오프라인에서도 열리도록 앱 파일을 기기에 저장해 둔다 (저장본을 먼저 쓰고, 뒤에서 새 파일로 바꿔 둠)
    새 버전은 CACHE 이름을 올리면 받는다. 이때 브라우저에 남은 옛 파일(HTTP 캐시)이 아니라 서버의 새 파일을 받는다 */
-const CACHE = 'princess-math-v14';
+const CACHE = 'princess-math-v15';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'assets/fonts/jua-korean-400-normal.woff2', 'assets/fonts/jua-latin-400-normal.woff2', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-180.png',
   'art/doll4.js', 'art/gowns.js', 'art/presets4.js', 'art/scenes.js', 'art/pets.js',

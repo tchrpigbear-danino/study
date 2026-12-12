@@ -159,7 +159,10 @@
     ['slime', 120], ['ghost', 150], ['mushroom', 150], ['fluffy', 180], ['dragon', 250, 11], ['octo', 250, 17], ['cloud', 250, 23],
   ].map(([kind, price, need]) => ({ id: 'pet_' + kind, type: 'pet', kind, name: PK[kind].name, price, need }));
   // 소품은 한 번 사면 어느 펫에게나 씌울 수 있다. 자리(slot)마다 하나씩
-  const PET_ACC = [['bow', 'pin', 40], ['flowers', 'head', 60], ['party', 'head', 50], ['witch', 'head', 70], ['crown', 'head', 80], ['glasses', 'face', 50], ['scarf', 'neck', 50], ['necklace', 'neck', 60], ['wings', 'back', 100]]
+  const PET_ACC = [['bow', 'pin', 40], ['flowers', 'head', 60], ['party', 'head', 50], ['witch', 'head', 70], ['crown', 'head', 80], ['glasses', 'face', 50], ['scarf', 'neck', 50], ['necklace', 'neck', 60], ['wings', 'back', 100],
+    ['cheek', 'face', 30], ['starclip', 'pin', 40], ['cherry', 'pin', 40], ['bowtie', 'neck', 40], ['beret', 'head', 50], ['bell', 'neck', 50], ['chef', 'head', 60], ['straw', 'head', 60], ['lei', 'neck', 60], ['shades', 'face', 60],
+    ['tophat', 'head', 70], ['balloon', 'back', 70], ['santa', 'head', 80], ['cape', 'back', 80], ['halo', 'head', 100], ['angel', 'back', 140]]
+    .sort((p, q) => p[2] - q[2]) // 싼 것부터
     .map(([acc, slot, price]) => ({ id: 'pa_' + acc, type: 'acc', acc, slot, name: PA[acc].name, price }));
   const PET_SLOTS = ['back', 'neck', 'face', 'head', 'pin']; // 그리는 차례 (뒤 → 앞)
   const CNAME = { '#ffffff': '하양', '#f6d7a7': '크림', '#c9a27e': '갈색', '#fbe7ef': '벚꽃', '#c9c3d6': '은회색', '#ffb35c': '귤색', '#5b5266': '까망', '#f3d9c2': '모래', '#e6dcf7': '연보라', '#c8b6a6': '코코아', '#c99a6e': '갈색', '#fff1dd': '우유', '#8a6750': '초코', '#ffc6d9': '분홍', '#ffa94d': '주황', '#f5f0e6': '눈송이', '#ff8fb0': '분홍', '#a7d8ff': '하늘', '#fff8ec': '하양', '#ffe3ef': '벚꽃', '#e8e2ff': '연보라', '#e2f3ff': '하늘', '#fff7fb': '하양', '#fff3c4': '바닐라', '#8fe3c8': '민트', '#ffb3c6': '딸기', '#a7c8ff': '하늘', '#ffe27a': '레몬', '#9fd98a': '연두', '#c7a6ff': '보라', '#ff9e9e': '딸기', '#8ec8ff': '파랑', '#f4f1ff': '하양', '#fff7cc': '바닐라', '#b79cff': '보라', '#ff9ec4': '분홍', '#7fd4c9': '민트', '#eef6ff': '하양', '#ff8fa3': '딸기', '#ffc25c': '귤색', '#ffa3b8': '분홍' };

@@ -56,7 +56,7 @@ key는 `cinderella` `snowwhite` `rapunzel`. 공주를 더하려면 여기에 넣
 `Pets.draw(kind, { color, acc: ['crown', 'scarf'], accColor: { crown: '#ffd84d' } }, size)` 는 SVG 문자열을 돌려줍니다. 좌표계는 `viewBox 0 -14 200 214`, 발끝 y≈184.
 
 - `kind`: `puppy` `kitty` `bunny` `bear` `fox` `lamb` `unicorn` `slime` `dragon` `ghost` `fluffy` `cloud` `mushroom` `octo` (`Pets.KINDS[kind]`에 이름·기본 색·색 4가지·소품 자리)
-- `acc`: `bow` `crown` `flowers` `party` `witch` `scarf` `necklace` `glasses` `wings` (`Pets.ACC`)
+- `acc`: `bow` `starclip` `cherry` / `crown` `flowers` `party` `witch` `beret` `tophat` `straw` `santa` `chef` `halo` / `glasses` `shades` `cheek` / `scarf` `necklace` `bowtie` `bell` `lei` / `wings` `angel` `cape` `balloon` (`Pets.ACC`)
 - 펫마다 `at`에 소품을 놓을 자리(머리 위, 리본, 목, 눈, 머리 둘레)가 있어서 같은 소품이 모든 펫에 맞게 놓입니다.
 
 ## 더한 드레스와 장식 (`gowns.js`)

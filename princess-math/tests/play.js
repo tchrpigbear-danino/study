@@ -142,7 +142,9 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   ok(!(await S()).owned.pet_slime && (await page.textContent('#r-doll')).includes('말랑 슬라임'), '누르면 먼저 구경만');
   await page.click('[data-act="buy"]');
   s = await S(); ok(s.pet === 'slime' && s.owned.pet_slime && s.coins === 180, '데려오면 코인이 줄고 함께 지냄', JSON.stringify([s.pet, s.coins]));
-  await page.click('[data-act="tab"][data-i="1"]'); await page.click('[data-id="pa_crown"]'); await page.click('[data-act="buy"]');
+  await page.click('[data-act="tab"][data-i="1"]');
+  ok(await page.locator('.item').count() === 25 && await page.evaluate(() => Catalog.PET_ACC.every((it, i, l) => !i || l[i - 1].price <= it.price)), '펫 소품 25가지, 싼 것부터');
+  await page.click('[data-id="pa_crown"]'); await page.click('[data-act="buy"]');
   await page.click('[data-id="pa_bow"]'); await page.click('[data-act="buy"]');
   s = await S(); ok(s.petLooks.slime.head === 'pa_crown' && s.petLooks.slime.pin === 'pa_bow' && s.coins === 60, '소품을 사면 바로 씌움(자리가 다르면 함께)', JSON.stringify(s.petLooks));
   await page.click('[data-id="pa_crown"]');
