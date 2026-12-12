@@ -2,7 +2,7 @@
 (function (root) {
   const $ = s => document.querySelector(s);
   const D = root.Doll4, C = root.Catalog, St = root.State;
-  const screens = {}; let cur = null, modalOn = null, toastTimer = null;
+  const screens = {}; let cur = null, modalOn = null, toastTimer = null, reloadWanted = false;
 
   /* ---------- 공통 부품 ---------- */
   const I = (body, size = 40, vb = '0 0 48 48') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${size}" height="${size}">${body}</svg>`;
@@ -38,6 +38,7 @@
 
   /* ---------- 화면 전환 ---------- */
   function show(name, params = {}) {
+    if (reloadWanted && name !== 'quiz' && name !== 'result') { location.reload(); return; } // 새 버전으로 바꿔 열기
     if (root.Limit && !root.Limit.allow(name)) { name = 'timeup'; params = {}; } // 오늘 시간을 다 썼으면 어디로도 못 간다
     closeModal();
     cur = { name, params, def: screens[name] };
@@ -78,7 +79,12 @@
     St.load(); fit(); if (root.Limit) root.Limit.start();
     root.addEventListener('resize', fit); root.addEventListener('orientationchange', () => setTimeout(fit, 200));
     show(St.s.princess ? 'home' : 'pick', { first: true });
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && root.top === root) navigator.serviceWorker.register('sw.js').catch(() => { });
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && root.top === root) {
+      // 새 버전이 설치되면 한 번 다시 연다. 문제를 푸는 중이면 그 판이 끝나고 다른 화면으로 갈 때 다시 연다
+      const had = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || reloadWanted) return; reloadWanted = true; if (!cur || (cur.name !== 'quiz' && cur.name !== 'result')) location.reload(); });
+      navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { });
+    }
   }
   root.App = { screens, show, modal, closeModal, toast, confirmBox, ICON, coin, coinBox, setCoins, esc, look, doll, stars, peekPet, petLook, pet, boot, $, get cur() { return cur; }, get modalOpen() { return !!modalOn; } };
 })(typeof window !== 'undefined' ? window : globalThis);
