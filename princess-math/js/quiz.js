@@ -78,7 +78,7 @@
     },
     after: renderProblem,
     on: {
-      quit: () => A.confirmBox('그만하고 지도로 돌아갈까요?', '네, 그만할래요', () => A.show('map')),
+      quit: () => A.confirmBox('그만하고 모험 지도로 돌아갈까요?', '네, 그만할래요', () => A.show('map')),
       speak: () => Sfx.speak(Q.list[Q.i].say),
       opt(el) { if (Q.lock) return; const p = Q.list[Q.i]; (p.options[+el.dataset.j].value === p.answer ? right : wrong)(el); },
       citem(el) {
@@ -103,7 +103,7 @@
           `<div class="res-sub">${r.total}문제 가운데 한 번에 맞힌 문제 ${r.n}개${r.cleared ? ` · 이제 잘 아는 문제 ${r.cleared}개` : ''}</div>` +
           `<div class="res-coins"><span>문제 풀기 ${A.coin(30)} +${r.earned}</span><span>다시 풀기 보너스 ${A.coin(30)} +${r.bonus}</span>${r.daily ? `<span class="hot">오늘의 약속 달성! ${A.coin(30)} +${St.DAILY_BONUS}</span>` : ''}</div>` +
           `<div class="res-total">지금 내 코인 ${A.coin(40)} <b>${St.s.coins}</b></div>` +
-          `<div class="m-row">${again}<button class="btn big${left ? ' ghost' : ' pink'}" data-act="go" data-to="map">지도</button><button class="btn big ghost" data-act="go" data-to="shop">옷가게</button></div></div></div>`;
+          `<div class="m-row">${again}<button class="btn big${left ? ' ghost' : ' pink'}" data-act="go" data-to="map">모험 지도</button><button class="btn big ghost" data-act="go" data-to="shop">옷가게</button></div></div></div>`;
       }
       const info = Pr.find(r.id), next = Pr.ALL[info.index + 1];
       const title = r.stars === 3 ? '완벽해요! 참 잘했어요' : r.stars === 2 ? '참 잘했어요!' : '끝까지 해냈어요!';
@@ -112,7 +112,7 @@
         `<div class="res-sub">${info.act.name} · 한 번에 맞힌 문제 ${r.n}개</div>` +
         `<div class="res-coins"><span>문제 풀기 ${A.coin(30)} +${r.earned}</span><span>별 보너스 ${A.coin(30)} +${r.bonus}</span>${r.daily ? `<span class="hot">오늘의 약속 달성! ${A.coin(30)} +${St.DAILY_BONUS}</span>` : ''}</div>` +
         `<div class="res-total">지금 내 코인 ${A.coin(40)} <b>${St.s.coins}</b></div>` +
-        `<div class="m-row">${next ? `<button class="btn big pink" data-act="next" data-id="${next.act.id}">다음 활동</button>` : ''}<button class="btn big" data-act="again" data-id="${r.id}">한 번 더</button>${again}<button class="btn big ghost" data-act="go" data-to="map">지도</button><button class="btn big ghost" data-act="go" data-to="shop">옷가게</button></div>` +
+        `<div class="m-row">${next ? `<button class="btn big pink" data-act="next" data-id="${next.act.id}">다음 활동</button>` : ''}<button class="btn big" data-act="again" data-id="${r.id}">한 번 더</button>${again}<button class="btn big ghost" data-act="go" data-to="map">모험 지도</button><button class="btn big ghost" data-act="go" data-to="shop">옷가게</button></div>` +
         `</div></div>`;
     },
     after: () => Sfx.play('fanfare'),
