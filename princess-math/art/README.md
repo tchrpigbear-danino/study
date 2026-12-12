@@ -58,3 +58,15 @@ key는 `cinderella` `snowwhite` `rapunzel`. 공주를 더하려면 여기에 넣
 - `kind`: `puppy` `kitty` `bunny` `bear` `fox` `lamb` `unicorn` `slime` `dragon` `ghost` `fluffy` `cloud` `mushroom` `octo` (`Pets.KINDS[kind]`에 이름·기본 색·색 4가지·소품 자리)
 - `acc`: `bow` `crown` `flowers` `party` `witch` `scarf` `necklace` `glasses` `wings` (`Pets.ACC`)
 - 펫마다 `at`에 소품을 놓을 자리(머리 위, 리본, 목, 눈, 머리 둘레)가 있어서 같은 소품이 모든 펫에 맞게 놓입니다.
+
+## 더한 드레스와 장식 (`gowns.js`)
+
+`Doll4.extend({ dress, head, neck, back, prop })`로 새 드레스 모양과 장식을 더합니다. 그리는 도구는 `Doll4.kit`에 있습니다.
+
+| 항목 | 더한 값 |
+|---|---|
+| `dress.type` | `tiered` `mermaid` `petal` `starry` `grand` `rose` `rainbow` `butterfly` `pearl` |
+| `acc` | `pearltiara` `queencrown` `veil` + `veilband` `butterflypin` `starband` `heartclip` `choker` `locket` `butterflywings` `backbow` |
+| `prop` | `fan` `parasol` `purse` `mirror` `heartwand` |
+
+손에 든 소품은 앞으로 늘어진 머리 위에 그려서 땋은 머리에 가리지 않습니다.

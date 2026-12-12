@@ -99,7 +99,7 @@ node tests/cloud.js
 | 경로 | 내용 |
 |---|---|
 | `index.html`, `css/app.css` | 앱 껍데기와 모양 (기준 화면 1280×800, 창 크기에 맞춰 통째로 확대·축소) |
-| `art/` | 그림 모듈 — 인형(`doll4.js`), 세 공주(`presets4.js`), 배경(`scenes.js`), 펫(`pets.js`). 바꿔 끼우는 방법은 `art/README.md` |
+| `art/` | 그림 모듈 — 인형(`doll4.js`), 화려한 드레스와 새 장식(`gowns.js`), 세 공주(`presets4.js`), 배경(`scenes.js`), 펫(`pets.js`). 바꿔 끼우는 방법은 `art/README.md` |
 | `js/state.js` | 저장 데이터 |
 | `js/catalog.js` | 물건 목록, 차림 → 그림 설정 |
 | `js/mathart.js`, `js/mathart2.js` | 수학 그림 (수 모형, 시계, 자, 도형, 쌓기나무, 표·그래프·달력 등) |
