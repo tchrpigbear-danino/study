@@ -90,7 +90,7 @@
   function itemsOf() { const slots = ROOMS[R.name].tabs[R.tab][1]; return C.ITEMS.filter(it => slots.includes(it.slot) && (!ROOMS[R.name].owned || owns(it))); }
   function cardHtml(it) {
     const k = St.s.princess, lk = A.look(k), wearing = lk[it.slot] === it.id, mine = owns(it), lock = !mine && locked(it);
-    const th = D.draw(C.cfgFor(k, Object.assign({}, lk, { [it.slot]: it.id })), { viewBox: THUMB[it.slot], shadow: false });
+    const th = D.draw(C.cfgFor(k, Object.assign({}, lk, { [it.slot]: it.id })), { viewBox: it.thumb || THUMB[it.slot], shadow: false });
     const foot = wearing ? `<span class="chip on">${A.ICON.check(24)}하고 있어요</span>` : mine ? `<span class="chip mine">있어요</span>` : lock ? lockChip(it) : `<span class="chip price">${A.coin(24)}${it.price}</span>`;
     return `<button class="item${wearing ? ' wearing' : ''}${R.tryId === it.id ? ' trying' : ''}${lock ? ' locked' : ''}${pricey(it, mine, lock) ? ' pricey' : ''}" data-act="item" data-id="${it.id}"><div class="th">${th}${lock ? `<div class="lk">${A.ICON.lock(54)}</div>` : ''}</div><b>${it.name}</b>${foot}</button>`;
   }

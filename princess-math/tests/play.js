@@ -93,6 +93,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
 
   console.log('7. 옷가게: 입어 보기, 사기, 모자랄 때, 잠긴 물건');
   await page.evaluate(() => { State.s.coins = 100; State.save(); App.show('shop'); });
+  ok(await page.evaluate(() => Catalog.ITEMS.every(it => Catalog.KEYS.every(k => Doll4.draw(Catalog.cfgFor(k, Object.assign(Catalog.defaultLook(k), { [it.slot]: it.id }))).length > 3000))) && await page.locator('.item').count() === await page.evaluate(() => Catalog.ITEMS.filter(i => i.slot === 'dress').length), '드레스 30벌을 포함해 모든 물건이 세 공주에게 그려짐');
   await page.click('[data-id="d_sky"]');
   ok(await page.locator('[data-act="buy"]').count() === 1 && !(await S()).owned.d_sky, '누르면 입어 보기만 되고 아직 사지 않음');
   await page.click('[data-act="buy"]');
