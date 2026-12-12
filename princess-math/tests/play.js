@@ -127,10 +127,41 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   ok(s.princess === 'rapunzel' && s.looks.rapunzel.hair === 'h_longbraid' && s.looks.snowwhite.hair === 'h_bob', '라푼젤은 자기 머리, 백설공주 차림은 그대로');
   ok(s.owned.d_sky && s.owned.h_bob, '산 물건은 함께 씀');
 
+  console.log('9-1. 펫 가게');
+  await page.evaluate(() => { State.s.coins = 300; State.save(); App.show('home'); });
+  ok(await page.locator('.room-pet').count() === 0, '펫이 없으면 홈에 펫이 안 보임');
+  await page.click('[data-to="pets"]');
+  ok(await scr() === 'pets' && await page.locator('.item').count() === 14, '펫 가게에 펫 14종');
+  await page.click('[data-act="tab"][data-i="1"]');
+  ok(await page.locator('.item').count() === 0 && (await page.textContent('#grid')).includes('먼저'), '펫이 없으면 소품 칸은 안내만');
+  await page.click('[data-act="tab"][data-i="0"]'); await page.click('[data-id="pet_unicorn"]');
+  ok(await page.locator('[data-act="buy"]').count() === 0 && (await page.textContent('[data-id="pet_unicorn"]')).includes('1-1 5단계'), '아기 유니콘은 1-1 5단계를 끝내야 열림');
+  ok((await page.textContent('[data-id="pet_cloud"]')).includes('2-2 6단계'), '구름 몬스터는 2-2 6단계를 끝내야 열림');
+  await page.click('[data-id="pet_slime"]');
+  ok(!(await S()).owned.pet_slime && (await page.textContent('#r-doll')).includes('말랑 슬라임'), '누르면 먼저 구경만');
+  await page.click('[data-act="buy"]');
+  s = await S(); ok(s.pet === 'slime' && s.owned.pet_slime && s.coins === 180, '데려오면 코인이 줄고 함께 지냄', JSON.stringify([s.pet, s.coins]));
+  await page.click('[data-act="tab"][data-i="1"]'); await page.click('[data-id="pa_crown"]'); await page.click('[data-act="buy"]');
+  await page.click('[data-id="pa_bow"]'); await page.click('[data-act="buy"]');
+  s = await S(); ok(s.petLooks.slime.head === 'pa_crown' && s.petLooks.slime.pin === 'pa_bow' && s.coins === 60, '소품을 사면 바로 씌움(자리가 다르면 함께)', JSON.stringify(s.petLooks));
+  await page.click('[data-id="pa_crown"]');
+  ok(!(await S()).petLooks.slime.head, '가진 소품은 한 번 더 누르면 벗음');
+  await page.click('[data-act="tab"][data-i="2"]');
+  ok(await page.locator('.item').count() === 4, '색깔은 지금 펫의 4가지');
+  await page.click('[data-id="pc_slime_2"]'); await page.click('[data-act="buy"]');
+  s = await S(); ok(s.petLooks.slime.c === 2 && s.coins === 40, '색깔은 20코인');
+  await page.click('[data-id="pc_slime_0"]'); ok((await S()).petLooks.slime.c === 0, '처음 색은 그냥 고를 수 있음');
+  await page.click('[data-id="pc_slime_2"]');
+  await page.click('[data-act="tab"][data-i="0"]'); await page.click('[data-id="pet_puppy"]');
+  ok(await page.locator('[data-act="lack"]').count() === 1, '코인이 모자라면 데려올 수 없음');
+  await page.evaluate(() => App.show('home'));
+  ok(await page.locator('.room-pet').count() === 1 && (await page.innerHTML('.room-pet')).includes(await page.evaluate(() => Pets.KINDS.slime.colors[2])), '산 펫이 고른 색으로 홈에 나옴');
+  await page.click('.room-pet'); ok(await page.locator('.room-pet.hop').count() === 1, '펫을 누르면 폴짝 뜀');
+
   console.log('10. 껐다 켜도 그대로');
   await page.reload(); await page.evaluate(() => document.fonts.ready);
   const s2 = await S();
-  ok(await scr() === 'home' && s2.princess === 'rapunzel' && s2.coins === s.coins && s2.stages.u1a2.stars === 3 && s2.owned.h_bob, '코인·별·산 물건·공주가 저장됨');
+  ok(await scr() === 'home' && s2.princess === 'rapunzel' && s2.coins === s.coins && s2.stages.u1a2.stars === 3 && s2.owned.h_bob && s2.pet === 'slime' && s2.petLooks.slime.c === 2, '코인·별·산 물건·공주·펫이 저장됨');
 
   console.log('11. 단계 잠금 해제와 부모님 설정');
   await page.evaluate(() => { Quiz.delay = 30; Problems.UNITS[0].acts.forEach(a => State.setStars(a.id, 1)); App.show('shop'); });
@@ -338,7 +369,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await typePin('0909');
   await page.click('[data-act="reset"]'); await page.click('[data-act="m-yes"]');
   s = await S();
-  ok(await scr() === 'pick' && s.coins === 30 && !s.princess && !Object.keys(s.owned).length && s.review.length === 0, '모두 지우면 처음 상태');
+  ok(await scr() === 'pick' && s.coins === 30 && !s.princess && !Object.keys(s.owned).length && s.review.length === 0 && !s.pet && !Object.keys(s.petLooks).length, '모두 지우면 처음 상태(펫도)');
   ok(s.pin === '0909' && s.limit === 20 && s.daily.used >= 300, '비밀번호·사용 시간 설정과 오늘 쓴 시간은 남음', JSON.stringify([s.pin, s.limit, s.daily]));
 
   ok(errs.length === 0, '콘솔 오류 없음', errs.join(' | '));

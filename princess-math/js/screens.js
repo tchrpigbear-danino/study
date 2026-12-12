@@ -1,10 +1,14 @@
-/* 공주 고르기 · 홈(공주의 방) · 수학 지도 · 옷가게/미용실/옷장 · 부모님 설정 */
+/* 공주 고르기 · 홈(공주의 방) · 수학 지도 · 옷가게/미용실/옷장 · 펫 가게 · 부모님 설정 */
 (function (root) {
   const A = root.App, St = root.State, C = root.Catalog, Pr = root.Problems, D = root.Doll4, Sfx = root.Sfx, $ = A.$;
   const top = (title, back = 'home', extra = '') => `<div class="topbar"><button class="rbtn" data-act="go" data-to="${back}" aria-label="뒤로">${A.ICON.back(40)}</button><h1>${title}</h1><span class="grow"></span>${extra}${A.coinBox()}</div>`;
   const unitDone = ui => Pr.UNITS[ui].acts.every(a => St.stars(a.id) > 0);
   const owns = it => it.price === 0 || St.owns(it.id);
   const locked = it => it.need && !St.s.openAll && !unitDone(it.need - 1);
+  // 전체에서 몇째 단계인지 → '1-2 6단계'
+  const needLabel = n => { let r = n - 1; for (const s of Pr.SEMS) { if (r < s.units.length) return `${s.short} ${r + 1}단계`; r -= s.units.length; } return `${n}단계`; };
+  const lockChip = it => `<span class="chip lock">${needLabel(it.need)}를<br>끝내면 열려요</span>`;
+  const lockToast = it => A.toast(`수학 모험 ${needLabel(it.need)}를 모두 끝내면 열려요.`);
 
   /* ---------- 공주 고르기 ---------- */
   A.screens.pick = {
@@ -27,11 +31,15 @@
         `${St.s.limit ? `<span class="timeleft" id="timeleft">${root.Limit.badge()}</span>` : ''}<button class="rbtn sm" data-act="sound" aria-label="소리">${St.s.sound ? A.ICON.speaker(34) : A.ICON.mute(34)}</button><button class="rbtn sm" data-act="parent" aria-label="부모님 설정">${A.ICON.gear(34)}</button>${A.coinBox()}</div>` +
         `<div class="room">${root.Scenes.draw(h.scene, 'class="bg"')}<div class="room-doll" style="left:${Math.round(h.x * 870 - 187)}px">${A.doll(k, null, { shadow: false })}</div>` +
         `<div class="tag"><b>${C.PRINCESSES[k].name}</b><small>${h.place}</small></div><button class="btn swap" data-act="go" data-to="pick">${A.ICON.swap(30)}공주 바꾸기</button>` +
-        `<div class="hello${h.say.startsWith('left') ? ' l' : ''}" style="${h.say}">${HELLO[Math.floor(Math.random() * HELLO.length)]}</div></div>` +
+        `<div class="hello${h.say.startsWith('left') ? ' l' : ''}" style="${h.say}">${HELLO[Math.floor(Math.random() * HELLO.length)]}</div>` +
+        (St.s.pet ? `<button class="room-pet" data-act="pet" style="left:${h.pet}px" aria-label="${C.PBY['pet_' + St.s.pet].name}">${A.pet(St.s.pet)}</button>` : '') + `</div>` +
         `<div class="daily"><b>오늘의 약속</b><div class="d-stars">${Array.from({ length: goal }, (_, i) => A.ICON.star(34, i < n)).join('')}</div><span>${d.bonus ? `다 채웠어요! 코인 ${St.DAILY_BONUS}개를 받았어요` : `문제 ${goal}개 풀기 · ${n} / ${goal}`}</span></div>` +
-        `<div class="menus">${menu('map', 'main', A.ICON.math(84), '수학 모험', '문제 풀고 코인 모으기')}${menu('shop', 'm2', A.ICON.dress(64), '옷가게', '드레스 · 신발 · 장식')}${menu('salon', 'm3', A.ICON.comb(64), '미용실', '머리 모양 · 염색 · 화장')}${menu('closet', 'm4', A.ICON.closet(64), '옷장', '가진 것으로 꾸미기')}</div>`;
+        `<div class="menus">${menu('map', 'main', A.ICON.math(84), '수학 모험', '문제 풀고 코인 모으기')}${menu('shop', 'm2', A.ICON.dress(64), '옷가게', '드레스 · 신발 · 장식')}${menu('salon', 'm3', A.ICON.comb(64), '미용실', '머리 모양 · 염색 · 화장')}${menu('closet', 'm4', A.ICON.closet(64), '옷장', '가진 것으로 꾸미기')}${menu('pets', 'm5', A.ICON.paw(64), '펫 가게', '펫 · 소품 · 색깔')}</div>`;
     },
-    on: { parent: () => parentGate() },
+    on: {
+      parent: () => parentGate(),
+      pet(el) { Sfx.play('pop'); el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); },
+    },
   };
 
   /* ---------- 수학 지도: 왼쪽에서 학기와 단계를 고르고, 오른쪽에서 활동 8개를 고른다 ---------- */
@@ -75,7 +83,7 @@
   function cardHtml(it) {
     const k = St.s.princess, lk = A.look(k), wearing = lk[it.slot] === it.id, mine = owns(it), lock = !mine && locked(it);
     const th = D.draw(C.cfgFor(k, Object.assign({}, lk, { [it.slot]: it.id })), { viewBox: THUMB[it.slot], shadow: false });
-    const foot = wearing ? `<span class="chip on">${A.ICON.check(24)}하고 있어요</span>` : mine ? `<span class="chip mine">있어요</span>` : lock ? `<span class="chip lock">${it.need}단계를 끝내면 열려요</span>` : `<span class="chip price">${A.coin(24)}${it.price}</span>`;
+    const foot = wearing ? `<span class="chip on">${A.ICON.check(24)}하고 있어요</span>` : mine ? `<span class="chip mine">있어요</span>` : lock ? lockChip(it) : `<span class="chip price">${A.coin(24)}${it.price}</span>`;
     return `<button class="item${wearing ? ' wearing' : ''}${R.tryId === it.id ? ' trying' : ''}${lock ? ' locked' : ''}" data-act="item" data-id="${it.id}"><div class="th">${th}${lock ? `<div class="lk">${A.ICON.lock(54)}</div>` : ''}</div><b>${it.name}</b>${foot}</button>`;
   }
   function actionHtml() {
@@ -104,7 +112,7 @@
           R.tryId = null;
           if (lk[it.slot] === it.id) { if (!C.REQUIRED[it.slot]) delete lk[it.slot]; } else lk[it.slot] = it.id;
           St.save(); Sfx.play('pop');
-        } else if (locked(it)) { Sfx.play('bad'); A.toast(`수학 모험 ${it.need}단계를 모두 끝내면 열려요.`); return; }
+        } else if (locked(it)) { Sfx.play('bad'); lockToast(it); return; }
         else { R.tryId = R.tryId === it.id ? null : it.id; Sfx.play('tap'); }
         paint(true);
       },
@@ -117,6 +125,72 @@
     },
   });
   A.screens.shop = roomScreen('shop'); A.screens.salon = roomScreen('salon'); A.screens.closet = roomScreen('closet');
+
+  /* ---------- 펫 가게: 펫 데려오기 · 소품 · 색깔 (산 것은 눌러서 바로 바꾸고, 안 산 것은 먼저 입어 본다) ---------- */
+  const PTABS = [['펫', 'pet'], ['소품', 'acc'], ['색깔', 'color']];
+  let PS = null; // { tab, tryId }
+  const pOwns = it => it.price === 0 || St.owns(it.id);
+  // it을 입혀 본 차림
+  const withItem = (lk, it) => { const o = Object.assign({}, lk); if (it && it.type === 'acc') o[it.slot] = it.id; if (it && it.type === 'color') o.c = it.i; return o; };
+  const isOn = it => it.type === 'pet' ? St.s.pet === it.kind : !!St.s.pet && (it.type === 'acc' ? A.peekPet(St.s.pet)[it.slot] === it.id : it.kind === St.s.pet && (A.peekPet(St.s.pet).c || 0) === it.i);
+  function petItems() {
+    const t = PTABS[PS.tab][1];
+    if (t === 'pet') return C.PETS;
+    if (!St.s.pet) return null;
+    return t === 'acc' ? C.PET_ACC : C.PET_COLORS.filter(x => x.kind === St.s.pet);
+  }
+  function petCard(it) {
+    const kind = it.type === 'pet' ? it.kind : St.s.pet, mine = pOwns(it), lock = !mine && locked(it), on = isOn(it);
+    const th = A.pet(kind, it.type === 'pet' ? A.peekPet(kind) : withItem(A.peekPet(kind), it), 150);
+    const foot = on ? `<span class="chip on">${A.ICON.check(24)}${it.type === 'pet' ? '함께 있어요' : '하고 있어요'}</span>` : mine ? `<span class="chip mine">있어요</span>` : lock ? lockChip(it) : `<span class="chip price">${A.coin(24)}${it.price}</span>`;
+    return `<button class="item${on ? ' wearing' : ''}${PS.tryId === it.id ? ' trying' : ''}${lock ? ' locked' : ''}" data-act="item" data-id="${it.id}"><div class="th pth">${th}${lock ? `<div class="lk">${A.ICON.lock(42)}</div>` : ''}</div><b>${it.name}</b>${foot}</button>`;
+  }
+  function petView() {
+    const t = PS.tryId && C.PBY[PS.tryId], kind = t && t.type === 'pet' ? t.kind : St.s.pet;
+    if (!kind) return `<div class="p-none">${A.ICON.paw(120)}<span>아직 함께 지내는 펫이 없어요.<br>마음에 드는 펫을 데려와요!</span></div>`;
+    return A.pet(kind, t && t.type === 'pet' ? A.peekPet(kind) : withItem(A.peekPet(kind), t), 360) + `<em class="p-name">${C.PBY['pet_' + kind].name}</em>`;
+  }
+  function petAction() {
+    if (!PS.tryId) return `<div class="act-hint">${['데려오고 싶은 펫을 눌러 봐요.', '펫에게 씌울 소품을 눌러 봐요. 한 번 더 누르면 벗어요.', '펫의 색깔을 골라 봐요.'][PS.tab]}</div>`;
+    const it = C.PBY[PS.tryId], lack = it.price - St.s.coins;
+    return `<div class="act-buy"><div><b>${it.name}</b><span>${A.coin(28)}${it.price}</span></div>` +
+      (lack > 0 ? `<button class="btn big off" data-act="lack">코인이 ${lack}개 모자라요</button>` : `<button class="btn big pink" data-act="buy">${it.type === 'pet' ? '데려올래요!' : '살래요!'}</button>`) + `</div>`;
+  }
+  function paintPets(keepScroll) {
+    const g = $('#grid'), y = g ? g.scrollTop : 0, list = petItems();
+    $('#r-doll').innerHTML = petView(); $('#r-act').innerHTML = petAction();
+    $('#grid').innerHTML = list ? list.map(petCard).join('') : `<div class="empty">먼저 ‘펫’에서 함께 지낼 펫을 데려와요.</div>`;
+    $('#tabs').innerHTML = PTABS.map((t, i) => `<button class="tab${i === PS.tab ? ' on' : ''}" data-act="tab" data-i="${i}">${t[0]}</button>`).join('');
+    if (keepScroll) $('#grid').scrollTop = y;
+  }
+  // 산 것을 지금 펫에게 쓴다 (소품은 같은 것을 다시 누르면 벗는다)
+  function useItem(it, toggle) {
+    if (it.type === 'pet') { St.s.pet = it.kind; A.petLook(it.kind); return; }
+    const lk = A.petLook(St.s.pet);
+    if (it.type === 'color') lk.c = it.i;
+    else if (toggle && lk[it.slot] === it.id) delete lk[it.slot]; else lk[it.slot] = it.id;
+  }
+  A.screens.pets = {
+    render() { PS = { tab: 0, tryId: null }; return top('펫 가게') + `<div class="room2 pets"><div class="r-left"><div class="r-doll p-view" id="r-doll"></div><div class="r-act" id="r-act"></div></div><div class="r-right"><div class="tabs" id="tabs"></div><div class="grid" id="grid"></div></div></div>`; },
+    after: () => paintPets(false),
+    on: {
+      tab(el) { PS.tab = +el.dataset.i; PS.tryId = null; Sfx.play('tap'); paintPets(false); },
+      item(el) {
+        const it = C.PBY[el.dataset.id];
+        if (pOwns(it)) { PS.tryId = null; useItem(it, true); St.save(); Sfx.play('pop'); }
+        else if (locked(it)) { Sfx.play('bad'); lockToast(it); return; }
+        else { PS.tryId = PS.tryId === it.id ? null : it.id; Sfx.play('tap'); }
+        paintPets(true);
+      },
+      buy() {
+        const it = C.PBY[PS.tryId]; if (!it || St.s.coins < it.price || locked(it)) return;
+        St.s.owned[it.id] = true; useItem(it, false); St.addCoins(-it.price);
+        PS.tryId = null; Sfx.play('coin'); A.setCoins(); paintPets(true); A.toast(it.type === 'pet' ? `${it.name}${hasB(it.name) ? '이' : '가'} 함께 지내게 됐어요!` : `${it.name} — 이제 내 거예요!`);
+      },
+      lack() { Sfx.play('bad'); A.toast('수학 모험에서 코인을 더 모아 봐요!'); },
+    },
+  };
+  const hasB = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
 
   /* ---------- 오늘 사용 시간을 다 썼을 때 ---------- */
   A.screens.timeup = {

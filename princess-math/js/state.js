@@ -1,11 +1,11 @@
-/* 저장 데이터: 코인, 산 물건, 공주별 차림, 단계 기록 — 이 기기 안(localStorage)에만 저장 */
+/* 저장 데이터: 코인, 산 물건, 공주별 차림, 함께 지내는 펫과 펫 차림, 단계 기록 — 이 기기 안(localStorage)에만 저장 */
 (function (root) {
   const KEY = 'princessMath.v1';
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   // 하루 기록: 푼 문제 수, 약속 보너스, 쓴 시간(초), 부모님이 오늘만 더 준 시간(분)
   const newDay = () => ({ date: today(), count: 0, bonus: false, used: 0, extra: 0 });
   // pin: 부모님 비밀번호(없으면 ''), limit: 하루 사용 시간(분, 0이면 제한 없음)
-  const fresh = () => ({ v: 1, coins: 30, princess: null, owned: {}, looks: {}, stages: {}, daily: newDay(), sound: true, openAll: false, solved: 0, review: [], pin: '', limit: 0 });
+  const fresh = () => ({ v: 1, coins: 30, princess: null, owned: {}, looks: {}, stages: {}, daily: newDay(), sound: true, openAll: false, solved: 0, review: [], pin: '', limit: 0, pet: null, petLooks: {} });
   // 저장소는 갈아 끼울 수 있다 (기본: localStorage, 안 되면 메모리)
   let mem = null;
   const backend = {
@@ -20,6 +20,7 @@
     if (!s.daily || s.daily.date !== today()) s.daily = newDay();
     s.daily.used = Math.max(0, +s.daily.used || 0); s.daily.extra = Math.max(0, +s.daily.extra || 0);
     if (!Array.isArray(s.review)) s.review = [];
+    if (!s.petLooks || typeof s.petLooks !== 'object') s.petLooks = {};
     if (typeof s.pin !== 'string') s.pin = ''; s.limit = Math.max(0, +s.limit || 0);
     return s;
   }

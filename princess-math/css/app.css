@@ -326,3 +326,23 @@ svg text{font-family:inherit}
 .bignum.word.long{font-size:76px;padding:20px 36px}
 .clocks>div{color:var(--ink)}
 .stack.row{align-items:center}
+
+/* 펫 */
+.menu{height:113px}
+.menu.main{height:184px}
+.menus{gap:12px}
+.menu svg{flex:none}
+.room-pet{position:absolute;bottom:2px;width:190px;height:203px;padding:0;background:none;border:0;filter:drop-shadow(0 6px 0 rgba(0,0,0,.08));transform-origin:50% 100%}
+.room-pet svg{width:100%;height:100%;display:block}
+.room-pet.hop{animation:pethop .5s ease-out}
+@keyframes pethop{0%,100%{transform:translateY(0)}30%{transform:translateY(-34px) scale(1.04,.97)}55%{transform:translateY(0) scale(1.06,.92)}75%{transform:translateY(-8px)}}
+.p-view{flex-direction:column;background:radial-gradient(circle at 50% 46%,#eef7ff,#fff 76%)}
+.p-view svg{height:385px;width:auto}
+.p-name{font-style:normal;font-size:30px;margin-top:-6px}
+.p-none{display:flex;flex-direction:column;align-items:center;gap:18px;font-size:25px;color:var(--mute);text-align:center;line-height:1.45}
+.item .th.pth{background:#f2f8ff}
+.chip.lock{height:auto;min-height:30px;white-space:normal;text-align:center;line-height:1.2;padding:3px 8px}
+.menu.main svg{width:64px;height:64px}
+.menu.main{gap:4px}
+.item .th .lk svg{width:54px;height:54px}
+.item .th.pth .lk svg{width:44px;height:44px}

@@ -100,10 +100,10 @@
     snowwhite: { dress: 'd_snow0', shoes: 's_boots', hair: 'h_long', bangs: 'b_full', color: 'c_black', lips: 'l_red' },
     rapunzel: { dress: 'd_rap0', shoes: 's_tan', hair: 'h_longbraid', bangs: 'b_curtain', color: 'c_gold', lips: 'l_coral' },
   };
-  const HOME = { // 공주별 홈 배경과 인형 위치(배경 너비에 대한 비율)
-    cinderella: { scene: 'palace', place: '자정의 궁전 계단', x: .525, say: 'left:18px;top:270px', color: '#e0a52a', soft: '#fff6dc' },
-    snowwhite: { scene: 'forest', place: '숲속 오두막', x: .5, say: 'right:16px;top:92px', color: '#c22b45', soft: '#ffecef' },
-    rapunzel: { scene: 'tower', place: '들판의 높은 탑', x: .56, say: 'right:14px;top:236px;width:212px', color: '#4fae7a', soft: '#ebf9ea' },
+  const HOME = { // 공주별 홈 배경과 인형 위치(배경 너비에 대한 비율), 펫 위치(px)
+    cinderella: { scene: 'palace', place: '자정의 궁전 계단', x: .525, pet: 560, say: 'left:18px;top:270px', color: '#e0a52a', soft: '#fff6dc' },
+    snowwhite: { scene: 'forest', place: '숲속 오두막', x: .5, pet: 540, say: 'right:16px;top:92px', color: '#c22b45', soft: '#ffecef' },
+    rapunzel: { scene: 'tower', place: '들판의 높은 탑', x: .56, pet: 640, say: 'right:14px;top:236px;width:212px', color: '#4fae7a', soft: '#ebf9ea' },
   };
   function defaultLook(key) { return Object.assign({}, DEFAULT_LOOK[key]); }
   // 차림(look: 자리 → 물건 id)을 그림 엔진(Doll4)의 설정으로 바꾼다
@@ -119,6 +119,24 @@
       dress: d.dress, tights: d.tights, shoes: (g('shoes') || BY[DEFAULT_LOOK[key].shoes]).shoes, acc, accColor, capeColor, prop: hand ? hand.prop : null,
     };
   }
-  const api = { ITEMS, BY, REQUIRED, HOME, defaultLook, cfgFor, PRINCESSES: P, KEYS: Object.keys(P) };
+  /* ---------- 펫 (그림은 art/pets.js) ---------- */
+  // need = 수학 모험 전체에서 몇째 단계(1부터)를 끝내야 열리는지. 5 = 1-1 끝, 11 = 1-2 끝, 17 = 2-1 끝, 23 = 2-2 끝
+  const PK = root.Pets.KINDS, PA = root.Pets.ACC;
+  const PETS = [
+    ['puppy', 120], ['kitty', 120], ['bunny', 120], ['bear', 150], ['fox', 150], ['lamb', 150], ['unicorn', 250, 5],
+    ['slime', 120], ['ghost', 150], ['mushroom', 150], ['fluffy', 180], ['dragon', 250, 11], ['octo', 250, 17], ['cloud', 250, 23],
+  ].map(([kind, price, need]) => ({ id: 'pet_' + kind, type: 'pet', kind, name: PK[kind].name, price, need }));
+  // 소품은 한 번 사면 어느 펫에게나 씌울 수 있다. 자리(slot)마다 하나씩
+  const PET_ACC = [['bow', 'pin', 40], ['flowers', 'head', 60], ['party', 'head', 50], ['witch', 'head', 70], ['crown', 'head', 80], ['glasses', 'face', 50], ['scarf', 'neck', 50], ['necklace', 'neck', 60], ['wings', 'back', 100]]
+    .map(([acc, slot, price]) => ({ id: 'pa_' + acc, type: 'acc', acc, slot, name: PA[acc].name, price }));
+  const PET_SLOTS = ['back', 'neck', 'face', 'head', 'pin']; // 그리는 차례 (뒤 → 앞)
+  const CNAME = { '#ffffff': '하양', '#f6d7a7': '크림', '#c9a27e': '갈색', '#fbe7ef': '벚꽃', '#c9c3d6': '은회색', '#ffb35c': '귤색', '#5b5266': '까망', '#f3d9c2': '모래', '#e6dcf7': '연보라', '#c8b6a6': '코코아', '#c99a6e': '갈색', '#fff1dd': '우유', '#8a6750': '초코', '#ffc6d9': '분홍', '#ffa94d': '주황', '#f5f0e6': '눈송이', '#ff8fb0': '분홍', '#a7d8ff': '하늘', '#fff8ec': '하양', '#ffe3ef': '벚꽃', '#e8e2ff': '연보라', '#e2f3ff': '하늘', '#fff7fb': '하양', '#fff3c4': '바닐라', '#8fe3c8': '민트', '#ffb3c6': '딸기', '#a7c8ff': '하늘', '#ffe27a': '레몬', '#9fd98a': '연두', '#c7a6ff': '보라', '#ff9e9e': '딸기', '#8ec8ff': '파랑', '#f4f1ff': '하양', '#fff7cc': '바닐라', '#b79cff': '보라', '#ff9ec4': '분홍', '#7fd4c9': '민트', '#eef6ff': '하양', '#ff8fa3': '딸기', '#ffc25c': '귤색', '#ffa3b8': '분홍' };
+  // 펫마다 색 4가지. 첫째 색은 처음부터 있다
+  const PET_COLORS = PETS.flatMap(p => PK[p.kind].colors.map((color, i) => ({ id: `pc_${p.kind}_${i}`, type: 'color', kind: p.kind, i, color, name: `${CNAME[color] || '새 색'}${i ? '' : ' (기본)'}`, price: i ? 20 : 0 })));
+  const PBY = {}; [...PETS, ...PET_ACC, ...PET_COLORS].forEach(it => PBY[it.id] = it);
+  // 펫 차림(look: { c: 색 번호, 자리: 소품 id })을 그림 설정으로
+  const petCfg = (kind, lk = {}) => ({ color: PK[kind].colors[lk.c || 0], acc: PET_SLOTS.map(s => lk[s] && PBY[lk[s]] ? PBY[lk[s]].acc : null).filter(Boolean) });
+
+  const api = { ITEMS, BY, REQUIRED, HOME, defaultLook, cfgFor, PRINCESSES: P, KEYS: Object.keys(P), PETS, PET_ACC, PET_COLORS, PBY, petCfg };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Catalog = api;
 })(typeof window !== 'undefined' ? window : globalThis);

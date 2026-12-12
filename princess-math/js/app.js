@@ -21,6 +21,7 @@
     math: s => I(`<rect x="5" y="5" width="38" height="38" rx="10" fill="#fff" stroke="#e8456b" stroke-width="3"/>` + P('M13,16h10M18,11v10', '#e8456b', 4) + P('M27,16h9', '#4b86cc', 4) + P('M13,29l8,8M21,29l-8,8', '#3f8a4f', 4) + P('M27,30h9M27,36h9', '#b0457a', 4), s),
     dress: s => I(`<path d="M18,6L24,12L30,6L33,18L29,22L42,42H6L19,22L15,18Z" fill="#ff8fb0" stroke="#c23b60" stroke-width="3" stroke-linejoin="round"/><path d="M19,22H29" stroke="#ffd84d" stroke-width="4" stroke-linecap="round"/>`, s),
     comb: s => I(`<path d="M8,10H40V20H8Z" fill="#b79cff" stroke="#7a5fd0" stroke-width="3" stroke-linejoin="round"/>` + [12, 18, 24, 30, 36].map(x => P(`M${x},20V40`, '#7a5fd0', 4)).join(''), s),
+    paw: s => I(`<ellipse cx="24" cy="31" rx="11" ry="9" fill="#ffb35c" stroke="#c97a26" stroke-width="3"/>` + [[11, 20], [19, 12], [29, 12], [37, 20]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="6" fill="#ffb35c" stroke="#c97a26" stroke-width="3"/>`).join(''), s),
     closet: s => I(`<rect x="7" y="6" width="34" height="34" rx="6" fill="#f7c873" stroke="#b8843a" stroke-width="3"/>` + P('M24,6V40', '#b8843a', 3) + `<circle cx="20" cy="24" r="2.4" fill="#b8843a"/><circle cx="28" cy="24" r="2.4" fill="#b8843a"/>` + P('M12,40v4M36,40v4', '#b8843a', 4), s),
   };
   const coin = (size = 34) => `<svg class="coin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}"><circle cx="12" cy="12" r="11" fill="#ffd84d" stroke="#c8921d" stroke-width="2"/>${D.star(12, 12.5, 6, '#fff6c4')}</svg>`;
@@ -29,6 +30,10 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const look = key => St.s.looks[key] || (St.s.looks[key] = C.defaultLook(key));
   const doll = (key, lk, opt) => D.draw(C.cfgFor(key, lk || look(key)), opt);
+  // 펫 차림: peek은 읽기만, petLook은 없으면 만들어 저장한다
+  const peekPet = kind => St.s.petLooks[kind] || { c: 0 };
+  const petLook = kind => St.s.petLooks[kind] || (St.s.petLooks[kind] = { c: 0 });
+  const pet = (kind, lk, size = 190, attrs = '') => root.Pets.draw(kind, C.petCfg(kind, lk || peekPet(kind)), size, attrs);
   const stars = (n, size = 30) => [1, 2, 3].map(i => ICON.star(size, i <= n)).join('');
 
   /* ---------- 화면 전환 ---------- */
@@ -75,5 +80,5 @@
     show(St.s.princess ? 'home' : 'pick', { first: true });
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && root.top === root) navigator.serviceWorker.register('sw.js').catch(() => { });
   }
-  root.App = { screens, show, modal, closeModal, toast, confirmBox, ICON, coin, coinBox, setCoins, esc, look, doll, stars, boot, $, get cur() { return cur; }, get modalOpen() { return !!modalOn; } };
+  root.App = { screens, show, modal, closeModal, toast, confirmBox, ICON, coin, coinBox, setCoins, esc, look, doll, stars, peekPet, petLook, pet, boot, $, get cur() { return cur; }, get modalOpen() { return !!modalOn; } };
 })(typeof window !== 'undefined' ? window : globalThis);
