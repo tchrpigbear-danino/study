@@ -98,10 +98,10 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await page.click('[data-act="buy"]');
   s = await S();
   ok(s.owned.d_sky && s.coins === 20 && s.looks.snowwhite.dress === 'd_sky', '사면 코인이 줄고 바로 입음', JSON.stringify([s.coins, s.looks.snowwhite.dress]));
+  ok(await page.locator('[data-id="d_cin1"].pricey').count() === 1 && await page.locator('[data-id="d_snow0"].pricey').count() === 0 && await page.locator('.item.pricey').count() === await page.evaluate(() => Catalog.ITEMS.filter(i => i.slot === 'dress' && !i.need && !State.owns(i.id) && i.price > State.s.coins).length), '코인이 모자란 옷만 흐리게 보임');
   await page.click('[data-id="d_cin1"]');
-  ok(await page.locator('[data-act="lack"]').count() === 1, '코인이 모자라면 살 수 없음');
-  await page.click('[data-act="lack"]');
-  ok((await S()).coins === 20 && !(await S()).owned.d_cin1, '모자랄 때 눌러도 그대로');
+  ok(await page.locator('[data-act="buy"], [data-act="lack"]').count() === 0 && await page.locator('.item.trying').count() === 0 && (await page.textContent('#toast')).includes('모자라요'), '코인이 모자란 옷은 입어 보지도 않고 모자란 코인을 알려 줌');
+  ok((await S()).coins === 20 && !(await S()).owned.d_cin1 && (await S()).looks.snowwhite.dress === 'd_sky', '모자랄 때 눌러도 그대로');
   await page.click('[data-act="tab"][data-i="5"]'); await page.click('[data-id="p_wand"]');
   ok(await page.locator('[data-act="buy"]').count() === 0 && await page.locator('.item.locked').count() === 1, '1단계를 끝내기 전에는 요술봉이 잠김');
   await page.click('[data-act="tab"][data-i="0"]'); await page.click('[data-id="d_snow0"]');
@@ -153,7 +153,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await page.click('[data-id="pc_slime_0"]'); ok((await S()).petLooks.slime.c === 0, '처음 색은 그냥 고를 수 있음');
   await page.click('[data-id="pc_slime_2"]');
   await page.click('[data-act="tab"][data-i="0"]'); await page.click('[data-id="pet_puppy"]');
-  ok(await page.locator('[data-act="lack"]').count() === 1, '코인이 모자라면 데려올 수 없음');
+  ok(await page.locator('[data-id="pet_puppy"].pricey').count() === 1 && await page.locator('[data-act="buy"], [data-act="lack"]').count() === 0 && !(await page.textContent('#r-doll')).includes('강아지'), '코인이 모자란 펫은 흐리고, 눌러도 데려오기 전 보기가 안 됨');
   await page.evaluate(() => App.show('home'));
   ok(await page.locator('.room-pet').count() === 1 && (await page.innerHTML('.room-pet')).includes(await page.evaluate(() => Pets.KINDS.slime.colors[2])), '산 펫이 고른 색으로 홈에 나옴');
   await page.click('.room-pet'); ok(await page.locator('.room-pet.hop').count() === 1, '펫을 누르면 폴짝 뜀');

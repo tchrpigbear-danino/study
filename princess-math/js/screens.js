@@ -9,6 +9,9 @@
   const locked = it => it.need && !St.s.openAll && startAt() < it.need - 1 && !unitDone(it.need - 1);
   // 전체에서 몇째 단계인지 → '1-2 6단계'
   const needLabel = n => { let r = n - 1; for (const s of Pr.SEMS) { if (r < s.units.length) return `${s.short} ${r + 1}단계`; r -= s.units.length; } return `${n}단계`; };
+  // 지금 가진 코인으로는 아직 살 수 없는 것: 흐리게 보여 주고, 눌러도 입어 보지 않고 모자란 코인만 알려 준다
+  const pricey = (it, mine, lock) => !mine && !lock && it.price > St.s.coins;
+  const poorToast = it => { Sfx.play('bad'); A.toast(`코인이 ${it.price - St.s.coins}개 모자라요. 수학 모험에서 더 모아 봐요!`); };
   const lockChip = it => `<span class="chip lock">${needLabel(it.need)}를<br>끝내면 열려요</span>`;
   const lockToast = it => A.toast(`수학 모험 ${needLabel(it.need)}를 모두 끝내면 열려요.`);
 
@@ -89,7 +92,7 @@
     const k = St.s.princess, lk = A.look(k), wearing = lk[it.slot] === it.id, mine = owns(it), lock = !mine && locked(it);
     const th = D.draw(C.cfgFor(k, Object.assign({}, lk, { [it.slot]: it.id })), { viewBox: THUMB[it.slot], shadow: false });
     const foot = wearing ? `<span class="chip on">${A.ICON.check(24)}하고 있어요</span>` : mine ? `<span class="chip mine">있어요</span>` : lock ? lockChip(it) : `<span class="chip price">${A.coin(24)}${it.price}</span>`;
-    return `<button class="item${wearing ? ' wearing' : ''}${R.tryId === it.id ? ' trying' : ''}${lock ? ' locked' : ''}" data-act="item" data-id="${it.id}"><div class="th">${th}${lock ? `<div class="lk">${A.ICON.lock(54)}</div>` : ''}</div><b>${it.name}</b>${foot}</button>`;
+    return `<button class="item${wearing ? ' wearing' : ''}${R.tryId === it.id ? ' trying' : ''}${lock ? ' locked' : ''}${pricey(it, mine, lock) ? ' pricey' : ''}" data-act="item" data-id="${it.id}"><div class="th">${th}${lock ? `<div class="lk">${A.ICON.lock(54)}</div>` : ''}</div><b>${it.name}</b>${foot}</button>`;
   }
   function actionHtml() {
     if (!R.tryId) return `<div class="act-hint">${ROOMS[R.name].owned ? '입고 싶은 것을 눌러요. 한 번 더 누르면 벗어요.' : '마음에 드는 것을 눌러서 먼저 입어 봐요.'}</div>`;
@@ -118,6 +121,7 @@
           if (lk[it.slot] === it.id) { if (!C.REQUIRED[it.slot]) delete lk[it.slot]; } else lk[it.slot] = it.id;
           St.save(); Sfx.play('pop');
         } else if (locked(it)) { Sfx.play('bad'); lockToast(it); return; }
+        else if (it.price > St.s.coins) { poorToast(it); return; }
         else { R.tryId = R.tryId === it.id ? null : it.id; Sfx.play('tap'); }
         paint(true);
       },
@@ -148,7 +152,7 @@
     const kind = it.type === 'pet' ? it.kind : St.s.pet, mine = pOwns(it), lock = !mine && locked(it), on = isOn(it);
     const th = A.pet(kind, it.type === 'pet' ? A.peekPet(kind) : withItem(A.peekPet(kind), it), 150);
     const foot = on ? `<span class="chip on">${A.ICON.check(24)}${it.type === 'pet' ? '함께 있어요' : '하고 있어요'}</span>` : mine ? `<span class="chip mine">있어요</span>` : lock ? lockChip(it) : `<span class="chip price">${A.coin(24)}${it.price}</span>`;
-    return `<button class="item${on ? ' wearing' : ''}${PS.tryId === it.id ? ' trying' : ''}${lock ? ' locked' : ''}" data-act="item" data-id="${it.id}"><div class="th pth">${th}${lock ? `<div class="lk">${A.ICON.lock(42)}</div>` : ''}</div><b>${it.name}</b>${foot}</button>`;
+    return `<button class="item${on ? ' wearing' : ''}${PS.tryId === it.id ? ' trying' : ''}${lock ? ' locked' : ''}${pricey(it, mine, lock) ? ' pricey' : ''}" data-act="item" data-id="${it.id}"><div class="th pth">${th}${lock ? `<div class="lk">${A.ICON.lock(42)}</div>` : ''}</div><b>${it.name}</b>${foot}</button>`;
   }
   function petView() {
     const t = PS.tryId && C.PBY[PS.tryId], kind = t && t.type === 'pet' ? t.kind : St.s.pet;
@@ -184,6 +188,7 @@
         const it = C.PBY[el.dataset.id];
         if (pOwns(it)) { PS.tryId = null; useItem(it, true); St.save(); Sfx.play('pop'); }
         else if (locked(it)) { Sfx.play('bad'); lockToast(it); return; }
+        else if (it.price > St.s.coins) { poorToast(it); return; }
         else { PS.tryId = PS.tryId === it.id ? null : it.id; Sfx.play('tap'); }
         paintPets(true);
       },
