@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>펫 소품 샘플 2</title>
+<style>
+@font-face{font-family:Jua;src:url(../assets/fonts/jua-korean-400-normal.woff2) format('woff2'),url(../assets/fonts/jua-latin-400-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;width:1500px;font-family:Jua,sans-serif;color:#5a3d4a;background:linear-gradient(180deg,#fff3f8,#f3efff 60%,#eaf6ff)}
+.wrap{padding:36px 44px 44px}
+h1{font-size:44px;margin:0 0 4px;font-weight:400}
+.sub{font-size:21px;color:#9a7b8a}
+h2{font-size:30px;font-weight:400;margin:30px 0 14px;display:flex;align-items:center;gap:12px}
+h2 span{font-size:19px;color:#9a7b8a}
+.num{color:#fff;border-radius:99px;height:40px;padding:0 18px;display:inline-flex;align-items:center;font-size:22px}
+.grid{display:grid;gap:14px}
+.card{background:#fff;border-radius:22px;box-shadow:0 6px 0 #ecd9e6,0 10px 24px rgba(160,110,150,.12);padding:8px 6px 10px;text-align:center;min-width:0}
+.card svg{display:block;width:100%;height:auto}
+.name{font-size:21px}
+.k{font-size:15px;color:#b9a4c4}
+</style>
+</head>
+<body><div class="wrap">
+<h1>펫 소품 샘플 · 새 소품 16가지</h1>
+<div class="sub">지금 있는 9가지(리본·꽃 화관·고깔모자·마법사 모자·왕관·안경·목도리·별 목걸이·요정 날개)에 더할 것들 · 어느 펫에게나 맞게 놓여요</div>
+<div id="out"></div>
+</div>
+<script src="../art/pets.js"></script>
+<script>
+const P = Pets, K = P.KINDS, card = (svg, name, k) => `<div class="card">${svg}<div class="name">${name}</div>${k ? `<div class="k">${k}</div>` : ''}</div>`;
+const NEW = [['beret', '머리'], ['tophat', '머리'], ['straw', '머리'], ['santa', '머리'], ['halo', '머리'], ['chef', '머리'], ['starclip', '리본 자리'], ['cherry', '리본 자리'], ['shades', '얼굴'], ['cheek', '얼굴'], ['bowtie', '목'], ['bell', '목'], ['lei', '목'], ['angel', '등'], ['cape', '등'], ['balloon', '등']];
+const KS = Object.keys(K);
+let h = `<h2><span class="num" style="background:#ff8fb0">1</span>새 소품 <span>머리 6 · 리본 자리 2 · 얼굴 2 · 목 3 · 등 3</span></h2><div class="grid" style="grid-template-columns:repeat(8,minmax(0,1fr))">` +
+  NEW.map(([a, part], i) => card(P.draw(KS[(i * 3) % KS.length], { acc: [a] }, 160), P.ACC[a].name, part)).join('') + '</div>';
+h += `<h2><span class="num" style="background:#9a7be0">2</span>같은 소품, 여러 펫 <span>산타 모자 · 하트 선글라스 · 방울 목걸이</span></h2><div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr))">` +
+  ['puppy', 'bunny', 'slime', 'ghost', 'mushroom', 'octo', 'lamb'].map(k => card(P.draw(k, { acc: ['bell', 'shades', 'santa'] }, 170), K[k].name)).join('') + '</div>';
+const SET = [['kitty', ['cape', 'bowtie', 'tophat'], '신사 고양이'], ['bunny', ['angel', 'halo', 'lei'], '천사 토끼'], ['dragon', ['balloon', 'beret', 'cheek'], '화가 아기 용'], ['bear', ['chef', 'scarf'], '요리사 곰'], ['fox', ['straw', 'cherry', 'lei'], '여름 소풍 여우'], ['fluffy', ['santa', 'bell', 'cheek'], '크리스마스 털뭉치'], ['unicorn', ['halo', 'angel', 'starclip'], '별빛 유니콘']];
+h += `<h2><span class="num" style="background:#7ccf8a">3</span>함께 꾸며 보기 <span>새 소품 + 지금 소품</span></h2><div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr))">` +
+  SET.map(([k, acc, name]) => card(P.draw(k, { acc }, 170), name, acc.map(a => P.ACC[a].name).join(' + '))).join('') + '</div>';
+document.getElementById('out').innerHTML = h;
+</script>
+</body></html>
