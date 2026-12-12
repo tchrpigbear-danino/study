@@ -181,7 +181,7 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await page.click(`.keys [data-d="${ans[0]}"]`); await page.click('.keys [data-d="1"]'); await page.click('[data-act="del"]'); await page.click(`.keys [data-d="${ans[1]}"]`);
   ok((await page.textContent('#gate-val')) === ans && await page.locator('.set-row').count() === 0, '지우기로 고칠 수 있고, 확인을 누르기 전에는 열리지 않음');
   await page.click('[data-act="ok"]');
-  ok(await page.locator('.set-row').count() === 6, '곱셈 답을 맞히면 부모님 설정이 열림');
+  ok(await page.locator('.set-row').count() === 7, '곱셈 답을 맞히면 부모님 설정이 열림');
   const c0 = (await S()).coins; await page.click('[data-act="gift"]');
   ok((await S()).coins === c0 + 50, '칭찬 코인 +50');
   await page.click('[data-act="open"]'); await page.click('[data-act="x"]'); await page.click('[data-to="map"]');
@@ -306,19 +306,19 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await page.click('[data-act="pin"]'); await typePin('1234'); await typePin('1235');
   ok((await S()).pin === '' && (await page.textContent('#pin-note')).includes('달라요'), '두 번 누른 번호가 다르면 정해지지 않음');
   await typePin('2580'); await typePin('2580');
-  ok((await S()).pin === '2580' && await page.locator('.set-row').count() === 6 && (await page.textContent('#set-pin-row')).includes('바꾸기'), '같은 번호를 두 번 누르면 비밀번호가 정해짐');
+  ok((await S()).pin === '2580' && await page.locator('.set-row').count() === 7 && (await page.textContent('#set-pin-row')).includes('바꾸기'), '같은 번호를 두 번 누르면 비밀번호가 정해짐');
   await page.click('[data-act="x"]'); await page.click('[data-act="parent"]');
   ok(await page.locator('.pin').count() === 1 && await page.locator('.m-text').count() === 0, '비밀번호를 정하면 곱셈 대신 비밀번호를 물음');
   await typePin('1111');
   ok(await page.locator('.set-row').count() === 0 && (await page.textContent('#pin-note')).includes('달라요'), '틀린 비밀번호로는 열리지 않음');
   await typePin('2580');
-  ok(await page.locator('.set-row').count() === 6, '맞는 비밀번호로 열림');
+  ok(await page.locator('.set-row').count() === 7, '맞는 비밀번호로 열림');
   await page.click('[data-act="x"]'); await page.reload(); await page.evaluate(() => document.fonts.ready); await fast();
   await page.click('[data-act="parent"]'); await page.click('[data-act="forgot"]');
   const hard = (await page.textContent('.m-text')).match(/(\d+) × (\d+)/);
   ok(+hard[1] >= 12 && +hard[2] >= 12, '비밀번호를 잊었을 때는 두 자리 곱셈', hard[0]);
   await solveMul();
-  ok(await page.locator('.set-row').count() === 6, '두 자리 곱셈을 맞히면 열림');
+  ok(await page.locator('.set-row').count() === 7, '두 자리 곱셈을 맞히면 열림');
   await page.click('[data-act="pin0"]');
   ok((await S()).pin === '' && (await page.textContent('#set-pin-row')).includes('정하기'), '비밀번호 없애기');
   await page.click('[data-act="pin"]'); await typePin('0909'); await typePin('0909'); await page.click('[data-act="x"]');
@@ -364,13 +364,33 @@ const ok = (c, name, extra = '') => { console.log((c ? '  ok   ' : '  FAIL ') + 
   ok(await scr() === 'home' && s.daily.used <= 1 && s.daily.extra === 0 && s.limit === 20, '날이 바뀌면 시간이 새로 시작되고 더 준 시간은 사라짐', JSON.stringify(s.daily));
   await page.evaluate(() => { State.s.daily.used = 300; State.save(); });
 
+  console.log('12-6. 시작 단계');
+  await page.evaluate(() => { State.s.openAll = false; State.s.stages = {}; State.save(); App.show('home'); });
+  await openPanel();
+  ok((await page.textContent('#set-start')).includes('처음부터'), '처음에는 시작 단계가 정해져 있지 않음');
+  await page.click('[data-act="start"]');
+  ok(await page.locator('.sp-btn').count() === 23, '네 학기 23단계 가운데 고름');
+  await page.click('[data-act="pick"][data-g="8"]');
+  ok((await S()).start === 8 && (await page.textContent('#set-start')).includes('1-2 4단계'), '1-2 4단계를 고르면 저장됨');
+  await page.click('[data-act="x"]'); await page.click('[data-to="map"]');
+  ok((await page.textContent('.sem.on')).includes('1학년 2학기') && (await page.textContent('.ubtn.on')).includes('덧셈과 뺄셈 (2)') && await page.locator('.node.locked').count() === 0, '지도는 시작 단계를 보여 주고, 그 단계의 활동 8개가 모두 열림');
+  const lockedIn = async (si, ui) => { await page.click(`.sem[data-i="${si}"]`); await page.click(`.ubtn[data-i="${ui}"]`); return page.locator('.node.locked').count(); };
+  ok(await lockedIn(0, 4) === 0 && await lockedIn(1, 0) === 0, '그 앞의 단계(1-1 전부, 1-2 1~3단계)도 모두 열림');
+  ok(await lockedIn(1, 4) === 8, '다음 단계는 시작 단계를 끝내야 열림');
+  ok(await lockedIn(2, 0) === 7, '뒤 학기는 첫 활동만 열림');
+  await page.evaluate(() => Quiz.start('b4a8')); await playRound();
+  await page.evaluate(() => App.show('map'));
+  ok(await lockedIn(1, 4) === 7, '시작 단계의 마지막 활동을 하면 다음 단계 첫 활동이 열림');
+  await page.evaluate(() => App.show('pets'));
+  ok(await page.locator('[data-id="pet_unicorn"].locked').count() === 0 && await page.locator('[data-id="pet_dragon"].locked').count() === 1, '시작 단계 앞의 상(아기 유니콘)은 열리고, 뒤의 상(아기 용)은 잠김');
+
   console.log('13. 처음부터 다시');
   await page.evaluate(() => App.show('home')); await page.click('[data-act="parent"]');
   await typePin('0909');
   await page.click('[data-act="reset"]'); await page.click('[data-act="m-yes"]');
   s = await S();
   ok(await scr() === 'pick' && s.coins === 30 && !s.princess && !Object.keys(s.owned).length && s.review.length === 0 && !s.pet && !Object.keys(s.petLooks).length, '모두 지우면 처음 상태(펫도)');
-  ok(s.pin === '0909' && s.limit === 20 && s.daily.used >= 300, '비밀번호·사용 시간 설정과 오늘 쓴 시간은 남음', JSON.stringify([s.pin, s.limit, s.daily]));
+  ok(s.pin === '0909' && s.limit === 20 && s.start === 8 && s.daily.used >= 300, '비밀번호·사용 시간·시작 단계와 오늘 쓴 시간은 남음', JSON.stringify([s.pin, s.limit, s.start, s.daily]));
 
   ok(errs.length === 0, '콘솔 오류 없음', errs.join(' | '));
   console.log(fails ? `\n실패 ${fails}건` : '\n모두 통과');

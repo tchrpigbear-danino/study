@@ -4,7 +4,9 @@
   const top = (title, back = 'home', extra = '') => `<div class="topbar"><button class="rbtn" data-act="go" data-to="${back}" aria-label="뒤로">${A.ICON.back(40)}</button><h1>${title}</h1><span class="grow"></span>${extra}${A.coinBox()}</div>`;
   const unitDone = ui => Pr.UNITS[ui].acts.every(a => St.stars(a.id) > 0);
   const owns = it => it.price === 0 || St.owns(it.id);
-  const locked = it => it.need && !St.s.openAll && !unitDone(it.need - 1);
+  // 시작 단계까지는 끝낸 것으로 친다 (그 앞 단계의 상으로 잠긴 물건도 열린다)
+  const startAt = () => Math.min(St.s.start, Pr.UNITS.length - 1);
+  const locked = it => it.need && !St.s.openAll && startAt() < it.need - 1 && !unitDone(it.need - 1);
   // 전체에서 몇째 단계인지 → '1-2 6단계'
   const needLabel = n => { let r = n - 1; for (const s of Pr.SEMS) { if (r < s.units.length) return `${s.short} ${r + 1}단계`; r -= s.units.length; } return `${n}단계`; };
   const lockChip = it => `<span class="chip lock">${needLabel(it.need)}를<br>끝내면 열려요</span>`;
@@ -43,12 +45,15 @@
   };
 
   /* ---------- 수학 지도: 왼쪽에서 학기와 단계를 고르고, 오른쪽에서 활동 8개를 고른다 ---------- */
-  // 열림: 맨 처음 활동, 이미 별을 받은 활동, 바로 앞 활동에서 별을 받은 활동
-  const isOpen = idx => (Pr.ALL[idx].ui === 0 && Pr.ALL[idx].ai === 0) || St.s.openAll || St.stars(Pr.ALL[idx].act.id) > 0 || St.stars(Pr.ALL[idx - 1].act.id) > 0;
+  // 열림: 학기마다 맨 처음 활동, 부모님이 정한 시작 단계와 그 앞 단계, 이미 별을 받은 활동, 바로 앞 활동에서 별을 받은 활동
+  const isOpen = idx => (Pr.ALL[idx].ui === 0 && Pr.ALL[idx].ai === 0) || St.s.openAll || Pr.ALL[idx].gi <= startAt() || St.stars(Pr.ALL[idx].act.id) > 0 || St.stars(Pr.ALL[idx - 1].act.id) > 0;
   const MAP = { si: -1, ui: 0 }; // 지금 보고 있는 학기와 단계
   A.screens.map = {
     render() {
-      const nextIdx = Pr.ALL.findIndex((x, i) => isOpen(i) && St.stars(x.act.id) === 0), nx = Pr.ALL[Math.max(0, nextIdx)];
+      // 다음에 할 활동: 시작 단계부터 찾고, 없으면 처음부터
+      const todo = (x, i) => isOpen(i) && St.stars(x.act.id) === 0, from = Math.max(0, startAt());
+      let nextIdx = Pr.ALL.findIndex((x, i) => x.gi >= from && todo(x, i)); if (nextIdx < 0) nextIdx = Pr.ALL.findIndex(todo);
+      const nx = Pr.ALL[Math.max(0, nextIdx)];
       if (MAP.si < 0 || !Pr.SEMS[MAP.si] || !Pr.SEMS[MAP.si].units[MAP.ui]) { MAP.si = nx.si; MAP.ui = nx.ui; }
       const sem = Pr.SEMS[MAP.si], unit = sem.units[MAP.ui], left = St.s.review.length, got = u => u.acts.reduce((s, a) => s + St.stars(a.id), 0);
       const base = Pr.ALL.findIndex(x => x.unit === unit);
@@ -254,6 +259,17 @@
     const ids = Object.keys(cnt).filter(id => Pr.find(id)).sort((a, b) => cnt[b] - cnt[a]);
     return ids.slice(0, 4).map(id => `${Pr.find(id).act.name} ${cnt[id]}`).join(' · ') + (ids.length > 4 ? ' …' : '');
   }
+  // 시작 단계 고르기: 학기별로 단계를 늘어놓는다
+  function startPicker() {
+    const cur = St.s.start < 0 ? -1 : startAt(); let g = 0;
+    const cols = Pr.SEMS.map(sem => `<div class="sp-col"><b>${sem.name}</b>${sem.units.map((u, ui) => { const gi = g++; return `<button class="sp-btn${gi === cur ? ' on' : ''}" data-act="pick" data-g="${gi}" style="--c:${u.color}"><i>${ui + 1}</i>${u.name}</button>`; }).join('')}</div>`).join('');
+    A.modal(`<h2>시작 단계 고르기</h2><p class="m-note">고른 단계와 그 앞의 단계는 모두 열려요. 그다음 단계부터는 앞 활동을 해야 차례로 열려요.</p>` +
+      `<div class="sp">${cols}</div><div class="m-row"><button class="btn big${cur < 0 ? ' pink' : ' ghost'}" data-act="pick" data-g="-1">처음부터 (정하지 않기)</button><button class="btn big ghost" data-act="back">돌아가기</button></div>`,
+      {
+        pick(el) { St.s.start = +el.dataset.g; St.save(); Sfx.play('pop'); parentPanel(); A.toast(St.s.start < 0 ? '처음부터 차례로 열려요.' : `${needLabel(startAt() + 1)}까지 모두 열었어요.`); },
+        back: parentPanel,
+      });
+  }
   const LIMITS = [0, 5, 10, 15, 20, 30, 40, 50, 60, 90, 120]; // 하루 사용 시간으로 고를 수 있는 값(분)
   function parentPanel() {
     const s = St.s, d = s.daily, row = (label, btn, id = '') => `<div class="set-row"${id ? ` id="${id}"` : ''}><span>${label}</span><div class="set-btns">${btn}</div></div>`;
@@ -268,9 +284,11 @@
         [5, 10, 30].map(m => `<button class="btn" data-act="extra" data-m="${m}">+${m}분</button>`).join('') + (d.extra ? `<button class="btn ghost" data-act="extra0">되돌리기</button>` : ''), 'set-extra-row') : '') +
       row(`비밀번호<small>${s.pin ? '정해 둔 비밀번호로 열려요' : '지금은 곱셈 문제로 열려요'}</small>`,
         s.pin ? `<button class="btn" data-act="pin">바꾸기</button><button class="btn ghost" data-act="pin0">없애기</button>` : `<button class="btn" data-act="pin">정하기</button>`, 'set-pin-row') +
+      row(`시작 단계<small>${s.start < 0 ? '1-1 1단계부터 차례로 열려요' : `${needLabel(startAt() + 1)}까지는 모두 열려 있어요`}</small>`,
+        `<b class="set-val" id="set-start">${s.start < 0 ? '처음부터' : needLabel(startAt() + 1)}</b><button class="btn" data-act="start">바꾸기</button>`, 'set-start-row') +
       row('모든 단계 열어 두기', `<button class="btn ${s.openAll ? 'pink' : 'ghost'}" data-act="open">${s.openAll ? '켜짐' : '꺼짐'}</button>`) +
       row('칭찬 코인 선물하기', `<button class="btn" data-act="gift">${A.coin(26)}+50</button>`) +
-      row('처음부터 다시 시작<small>비밀번호와 사용 시간은 그대로 둬요</small>', `<button class="btn ghost" data-act="reset">모두 지우기</button>`) +
+      row('처음부터 다시 시작<small>비밀번호·사용 시간·시작 단계는 그대로 둬요</small>', `<button class="btn ghost" data-act="reset">모두 지우기</button>`) +
       `<div class="m-row"><button class="btn big pink" data-act="x">닫기</button></div>`,
       {
         x: () => A.show('home'),
@@ -279,6 +297,7 @@
         extra0: () => { d.extra = 0; St.save(); parentPanel(); },
         pin: pinSet, pin0: () => { s.pin = ''; St.save(); parentPanel(); },
         open: () => { s.openAll = !s.openAll; St.save(); parentPanel(); },
+        start: startPicker,
         gift: () => { St.addCoins(50); Sfx.play('coin'); parentPanel(); },
         reset: () => A.confirmBox('코인, 산 물건, 별 기록이 모두 지워져요. 정말 지울까요?', '네, 지울게요', () => { St.reset(); A.show('pick', { first: true }); }),
       });
