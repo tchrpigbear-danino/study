@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>화려한 드레스·새 장식 샘플</title>
+<style>
+@font-face{font-family:Jua;src:url(../assets/fonts/jua-korean-400-normal.woff2) format('woff2'),url(../assets/fonts/jua-latin-400-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;width:1500px;font-family:Jua,sans-serif;color:#5a3d4a;background:linear-gradient(180deg,#fff3f8,#f3efff 60%,#eaf6ff)}
+.wrap{padding:36px 44px 44px}
+h1{font-size:44px;margin:0 0 4px;font-weight:400}
+.sub{font-size:21px;color:#9a7b8a}
+h2{font-size:30px;font-weight:400;margin:30px 0 14px;display:flex;align-items:center;gap:12px}
+h2 span{font-size:19px;color:#9a7b8a}
+.num{color:#fff;border-radius:99px;height:40px;padding:0 18px;display:inline-flex;align-items:center;font-size:22px}
+.grid{display:grid;gap:14px}
+.card{background:#fff;border-radius:22px;box-shadow:0 6px 0 #ecd9e6,0 10px 24px rgba(160,110,150,.12);padding:8px 6px 10px;text-align:center;min-width:0}
+.card svg{display:block;width:100%}
+.name{font-size:20px;line-height:1.2}
+.k{font-size:15px;color:#b9a4c4}
+</style>
+</head>
+<body><div class="wrap">
+<h1>화려한 드레스 · 새 장식 샘플</h1>
+<div class="sub">새 드레스 모양 9가지를 색을 바꿔 16벌로, 새 장식 15가지 · 모두 직접 그린 그림</div>
+<div id="out"></div>
+</div>
+<script src="../art/doll4.js"></script>
+<script src="../art/presets4.js"></script>
+<script src="../art/gowns.js"></script>
+<script src="../art/pets.js"></script>
+<script src="../js/catalog.js"></script>
+<script>
+const C = Catalog, D = Doll4, K = ['cinderella', 'snowwhite', 'rapunzel'];
+const doll = (k, over, vb) => { const cfg = C.cfgFor(k, C.defaultLook(k)); Object.assign(cfg, over); return D.draw(cfg, { viewBox: vb || '20 14 260 410', shadow: false }); };
+const card = (svg, name, k) => `<div class="card">${svg}<div class="name">${name}</div>${k ? `<div class="k">${k}</div>` : ''}</div>`;
+const G = [
+  ['tiered', '층층 케이크', '핑크 케이크 드레스', { main: '#ff9ec4', sub: '#fff0f6', accent: '#ffd84d' }],
+  ['tiered', '층층 케이크', '민트 마카롱 드레스', { main: '#8fe3c8', sub: '#fff6c4', accent: '#ff8fb0' }],
+  ['mermaid', '인어', '바다 인어 드레스', { main: '#5ec8d8', sub: '#c7a6ff', accent: '#ffd84d' }],
+  ['mermaid', '인어', '산호 인어 드레스', { main: '#ff8f7a', sub: '#ffd6a5', accent: '#ffffff' }],
+  ['petal', '꽃잎', '벚꽃 꽃잎 드레스', { main: '#ffb3c7', sub: '#fff0f6', accent: '#ff6f91' }],
+  ['petal', '꽃잎', '해바라기 꽃잎 드레스', { main: '#ffd84d', sub: '#ffb35c', accent: '#ff8fb0' }],
+  ['starry', '별빛 밤하늘', '별빛 밤하늘 드레스', { main: '#2e2f6e', sub: '#c7a6ff', accent: '#ffd84d' }],
+  ['starry', '별빛 밤하늘', '새벽 오로라 드레스', { main: '#6a5acd', sub: '#8fe3c8', accent: '#fff6c4' }],
+  ['grand', '리본 무도회', '로열 블루 무도회 드레스', { main: '#4b6fd6', sub: '#eaf2ff', accent: '#ffd84d' }],
+  ['grand', '리본 무도회', '장밋빛 무도회 드레스', { main: '#e8456b', sub: '#ffe3ea', accent: '#ffd84d' }],
+  ['rose', '장미 정원', '장미 정원 드레스', { main: '#fff0f3', sub: '#ff8fb0', accent: '#e8456b' }],
+  ['rose', '장미 정원', '노을 장미 드레스', { main: '#ffc6a8', sub: '#ffffff', accent: '#ff6f61' }],
+  ['rainbow', '무지개', '무지개 드레스', { main: '#ffffff', accent: '#ff8fb0' }],
+  ['butterfly', '나비', '나비 날개 드레스', { main: '#c7a6ff', sub: '#a8d8ff', accent: '#ff9ec4' }],
+  ['butterfly', '나비', '노랑나비 드레스', { main: '#fff3a8', sub: '#ffb35c', accent: '#7fb8ff' }],
+  ['pearl', '진주 레이스', '진주 레이스 드레스', { main: '#fde7ee', sub: '#ffffff', accent: '#ffd1e3' }],
+];
+const ACC = [
+  ['진주 티아라', { acc: ['pearltiara'] }, 'head'], ['여왕 왕관', { acc: ['queencrown'] }, 'head'], ['꽃 면사포', { acc: ['veil', 'veilband'] }, 'tall'],
+  ['나비 머리핀', { acc: ['butterflypin'], accColor: '#7fb8ff' }, 'head'], ['별 머리띠', { acc: ['starband'] }, 'head'], ['하트 머리핀', { acc: ['heartclip'] }, 'head'],
+  ['리본 초커', { acc: ['choker'] }, 'neck'], ['하트 목걸이', { acc: ['locket'] }, 'neck'], ['나비 날개', { acc: ['butterflywings'] }, 'tall'], ['큰 등 리본', { acc: ['backbow'], accColor: '#ff8fb0' }, 'tall'],
+  ['레이스 부채', { prop: 'fan' }, 'hand'], ['레이스 양산', { prop: 'parasol' }, 'hand'], ['하트 가방', { prop: 'purse' }, 'hand'], ['손거울', { prop: 'mirror' }, 'hand'], ['하트 요술봉', { prop: 'heartwand' }, 'hand'],
+];
+const VB = { head: '60 4 180 180', neck: '70 110 160 160', hand: '96 80 210 230', tall: '20 4 260 330' };
+let h = `<h2><span class="num" style="background:#ff8fb0">1</span>화려한 드레스 <span>모양 9가지 × 색깔 = 16벌</span></h2><div class="grid" style="grid-template-columns:repeat(8,minmax(0,1fr))">` +
+  G.map(([type, shape, name, col], i) => card(doll(K[i % 3], { dress: Object.assign({ type }, col) }), name, shape + ' 모양')).join('') + '</div>';
+h += `<h2><span class="num" style="background:#9a7be0">2</span>새 장식 <span>머리 6 · 목 2 · 등 2 · 손 5</span></h2><div class="grid" style="grid-template-columns:repeat(8,minmax(0,1fr))">` +
+  ACC.map(([name, o, part], i) => card(doll(K[(i + 1) % 3], o, VB[part]), name)).join('') + '</div>';
+const SET = [
+  ['snowwhite', 'starry', G[6][3], { acc: ['pearltiara', 'locket'], prop: 'mirror' }, '별빛 밤하늘 + 진주 티아라 + 하트 목걸이 + 손거울'],
+  ['cinderella', 'grand', G[8][3], { acc: ['queencrown', 'choker'], accColor: '#4b6fd6', prop: 'fan' }, '로열 블루 무도회 + 여왕 왕관 + 초커 + 부채'],
+  ['rapunzel', 'petal', G[4][3], { acc: ['butterflypin', 'butterflywings'], accColor: '#ff6f91', prop: 'parasol' }, '벚꽃 꽃잎 + 나비 핀 + 나비 날개 + 양산'],
+  ['snowwhite', 'pearl', G[15][3], { acc: ['veil', 'veilband', 'pearls'], prop: 'flowers' }, '진주 레이스 + 꽃 면사포 + 진주 목걸이'],
+  ['cinderella', 'mermaid', G[2][3], { acc: ['heartclip', 'backbow'], accColor: '#c7a6ff', prop: 'heartwand' }, '바다 인어 + 하트 핀 + 등 리본 + 하트 요술봉'],
+  ['rapunzel', 'tiered', G[0][3], { acc: ['starband'], prop: 'purse' }, '핑크 케이크 + 별 머리띠 + 하트 가방'],
+];
+h += `<h2><span class="num" style="background:#7ccf8a">3</span>함께 입어 보기 <span>새 드레스 + 새 장식</span></h2><div class="grid" style="grid-template-columns:repeat(6,minmax(0,1fr))">` +
+  SET.map(([k, type, col, o, name]) => card(doll(k, Object.assign({ dress: Object.assign({ type }, col) }, o)), name)).join('') + '</div>';
+document.getElementById('out').innerHTML = h;
+</script>
+</body></html>

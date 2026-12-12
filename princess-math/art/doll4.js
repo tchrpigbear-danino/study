@@ -2,6 +2,8 @@
    모든 그림은 코드로 그린 오리지널 SVG. 좌표계: viewBox 0 0 300 440, 중심 x=150. */
 (function (root) {
   let uid = 0;
+  // 다른 파일에서 더한 드레스 모양·장식·소품 (Doll4.extend)
+  const EXT = { dress: {}, back: [], neck: [], head: [], prop: {} };
   const f1 = n => (+n).toFixed(1);
   function shade(hex, p) {
     if (hex.length === 4) hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
@@ -214,6 +216,7 @@
     if (!d) return { under: '', over: '' };
     const m = d.main, sub = d.sub || shade(m, 0.55), ac = d.accent || '#ffd84d', dk = shade(m, -0.33), S = st(dk), acd = shade(ac, -0.3), mo = d.motif || 'star';
     let under = '', over = '';
+    if (EXT.dress[d.type]) return EXT.dress[d.type](d, { m, sub, ac, dk, S, acd, mo });
     switch (d.type) {
       case 'ballgown': {
         const g = grad(shade(sub, 0.3), sub), g2 = grad(shade(m, 0.2), shade(m, -0.08)), SK = 'M130,244C84,262 54,330 44,382Q150,410 256,382C246,330 216,262 170,244Z';
@@ -287,6 +290,7 @@
     let s = '';
     if (list.includes('wings')) { const w = `<ellipse cx="88" cy="222" rx="52" ry="30" transform="rotate(-28 88 222)" fill="#d9f4ff" opacity=".8" ${st('#8fd0ea', 2)}/><ellipse cx="98" cy="270" rx="34" ry="20" transform="rotate(24 98 270)" fill="#f0e2ff" opacity=".8" ${st('#b99be0', 2)}/>`; s += w + mirror(w); }
     if (list.includes('cape')) { const c = cfg.capeColor || '#e23b4e'; s += `<path d="M122,194C92,240 78,320 72,384Q150,404 228,384C222,320 208,240 178,194Z" fill="${c}" ${st(shade(c, -0.35))}/>`; }
+    EXT.back.forEach(f => { s += f(list, cfg); });
     return s;
   }
   function accNeck(list, cfg) {
@@ -294,6 +298,7 @@
     if (list.includes('necklace')) s += `<path d="M135,190Q150,207 165,190" fill="none" stroke="#f2b632" stroke-width="2.6" stroke-linecap="round"/><circle cx="150" cy="201" r="4.6" fill="${cfg.gem || '#7fd6ff'}" ${st('#c8921d', 1.4)}/>`;
     if (list.includes('pearls')) s += scallops([135, 190], [150, 208], [165, 190], 6, 3.2, '#fff', '#c9b8c6');
     if (list.includes('capeclasp')) { const c = cfg.capeColor || '#e23b4e'; s += `<path d="M120,194Q150,208 180,194Q166,214 150,210Q134,214 120,194Z" fill="${c}" ${st(shade(c, -0.35), 1.6)}/><circle cx="150" cy="206" r="4" fill="#ffd84d" ${st('#c8921d', 1.2)}/>`; }
+    EXT.neck.forEach(f => { s += f(list, cfg); });
     return s;
   }
   function accHead(list, cfg) {
@@ -306,11 +311,13 @@
     if (list.includes('bigbow')) s += bow(150, 52, 17, ac, 0);
     if (list.includes('starpin')) s += star(200, 86, 10, '#ffd84d', '#c8921d') + star(186, 70, 5, '#fff3b0', '#c8921d');
     if (list.includes('rosepin')) s += flower(200, 86, 9, '#ff8fb0', '#ffe27a') + leaf(206, 96, 6, 40);
+    EXT.head.forEach(f => { s += f(list, cfg); });
     return s;
   }
   function prop(type, cfg) { // 오른손(화면에서 오른쪽)에 든 소품
     if (!type) return '';
     const x = 200, y = 262, k = cfg.skin, glove = (cfg.dress || {}).gloves, thumb = `<circle cx="${x - 3}" cy="${y + 3}" r="5" fill="${glove || k}" ${st(shade(glove || k, -0.25), 1.6)}/>`;
+    if (EXT.prop[type]) return EXT.prop[type](x, y, thumb, cfg);
     switch (type) {
       case 'apple': return apple(x + 3, y - 12, 12) + thumb;
       case 'slipper': return `<path d="M${x - 14},${y - 6}q2,-12 12,-9q7,3 14,-6q8,0 8,10q0,7 -7,7h-22q-5,0 -5,-2Z" fill="#cfefff" opacity=".9" ${st('#7fb8d8', 2)}/><path d="M${x - 8},${y - 11}q6,-3 11,1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` + sparkle(x + 18, y - 22, 6, '#fff') + sparkle(x - 14, y - 20, 4, '#fff6c4') + thumb;
@@ -323,7 +330,7 @@
   function inner(cfg) {
     const acc = cfg.acc || [], b = body(cfg), d = dress(cfg.dress);
     return hairBack(cfg.hair) + accBack(acc, cfg) + b.legs + shoes(cfg.shoes) + b.torso + d.under + b.arms + d.over + accNeck(acc, cfg) +
-      prop(cfg.prop, cfg) + hairMid(cfg.hair) + head(cfg) + face(cfg) + hairFront(cfg.hair) + accHead(acc, cfg);
+      hairMid(cfg.hair) + prop(cfg.prop, cfg) + head(cfg) + face(cfg) + hairFront(cfg.hair) + accHead(acc, cfg);
   }
   function stand() {
     const g = grad('#ffffff', '#e4dcee');
@@ -333,6 +340,9 @@
     const floor = opt.base ? stand() : opt.shadow === false ? '' : '<ellipse cx="150" cy="402" rx="78" ry="10" fill="#000" opacity=".09"/>';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opt.viewBox || '0 0 300 440'}" ${opt.attrs || ''}>${floor}${inner(cfg)}</svg>`;
   }
-  const api = { draw, inner, shade, star, sparkle, heart, bow, flower, snowflake, apple, leaf, bell, motif };
+  // e = { dress: { 이름: (d, 색) => ({ under, over }) }, back/neck/head: [(list, cfg) => svg], prop: { 이름: (x, y, thumb, cfg) => svg } }
+  function extend(e) { Object.assign(EXT.dress, e.dress || {}); Object.assign(EXT.prop, e.prop || {}); ['back', 'neck', 'head'].forEach(k => { if (e[k]) EXT[k].push(e[k]); }); }
+  const kit = { f1, st, mirror, line, scallops, qpt, grad, vol, hl, BODICE, puff, ARM };
+  const api = { draw, inner, shade, star, sparkle, heart, bow, flower, snowflake, apple, leaf, bell, motif, extend, kit };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Doll4 = api;
 })(typeof window !== 'undefined' ? window : globalThis);
